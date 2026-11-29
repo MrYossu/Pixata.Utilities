@@ -39,18 +39,38 @@ public class PersistentStateHelper<T> : IDisposable {
   /// </summary>
   public int? MaxPersistedBytes { get; set; }
 
+  /// <summary>
+  /// The render mode the data is persisted for, which decides where Blazor writes it into the page. See the constructor's
+  /// <c>renderMode</c>
+  /// </summary>
+  public IComponentRenderMode PersistRenderMode { get; }
+
   public PersistentStateHelper(PersistentComponentState applicationState, NavigationManager navManager) : this(applicationState, navManager, null) {
   }
 
   /// <param name="applicationState">The page's persistent state</param>
   /// <param name="navManager">Used for the default key, which is the page's address</param>
   /// <param name="logger">Where to log a warning when data isn't persisted because it is bigger than <see cref="MaxPersistedBytes"/></param>
-  public PersistentStateHelper(PersistentComponentState applicationState, NavigationManager navManager, ILogger? logger) {
+  public PersistentStateHelper(PersistentComponentState applicationState, NavigationManager navManager, ILogger? logger) : this(applicationState, navManager, logger, null) {
+  }
+
+  /// <param name="applicationState">The page's persistent state</param>
+  /// <param name="navManager">Used for the default key, which is the page's address</param>
+  /// <param name="logger">Where to log a warning when data isn't persisted because it is bigger than <see cref="MaxPersistedBytes"/></param>
+  /// <param name="renderMode">The render mode the page runs in once it's interactive, which decides where Blazor writes the
+  /// data. <c>RenderMode.InteractiveServer</c> writes it only into the server's state, which is encrypted.
+  /// <c>RenderMode.InteractiveWebAssembly</c> writes it only into WebAssembly's, which isn't, as the browser has to read it.
+  /// <c>RenderMode.InteractiveAuto</c>, the default (and what null means), writes it into both, as the page could go either way,
+  /// so a Server page's data can be read in the page's source. In an app that only has one interactive render mode, Blazor only
+  /// writes the state for that one</param>
+  public PersistentStateHelper(PersistentComponentState applicationState, NavigationManager navManager, ILogger? logger, IComponentRenderMode? renderMode) {
     _applicationState = applicationState;
-    // InteractiveAuto, as Blazor only runs a callback for the render modes it was registered for. With InteractiveWebAssembly
-    // (as it was before v5.26.0), an app that prerenders InteractiveServer never persisted the data, so every page loaded it
-    // twice. Auto is accepted both when the page's state goes to the server and when it goes to WebAssembly
-    _subscription = _applicationState.RegisterOnPersisting(Persist, RenderMode.InteractiveAuto);
+    // Blazor only runs a callback for the render modes it was registered for. With InteractiveWebAssembly (the only one before
+    // v5.26.0), an app that prerenders InteractiveServer never persisted the data, so every page loaded it twice. Auto is
+    // accepted both when the page's state goes to the server and when it goes to WebAssembly, but in an app with both, Blazor
+    // writes it to both, so a Server page's data went into the page as plain JSON too (#224)
+    PersistRenderMode = renderMode ?? RenderMode.InteractiveAuto;
+    _subscription = _applicationState.RegisterOnPersisting(Persist, PersistRenderMode);
     _navManager = navManager;
     _logger = logger;
   }

@@ -148,6 +148,15 @@
   [Parameter]
   public bool PersistState { get; set; } = ApiResponseViewConfig.PersistState;
 
+  /// <summary>
+  /// The render mode the view persists its data for, which decides where Blazor writes it into the page. Set it to
+  /// <c>RenderMode.InteractiveServer</c> to keep the data out of the plain WebAssembly state, which anyone can read in the page's
+  /// source. Null for the render mode the view runs in (which Blazor says from .NET 9), or InteractiveAuto, which writes it into
+  /// both, in .NET 8. Defaults to <see cref="ApiResponseViewConfig.PersistRenderMode"/>
+  /// </summary>
+  [Parameter]
+  public IComponentRenderMode? PersistRenderMode { get; set; } = ApiResponseViewConfig.PersistRenderMode;
+
   [Parameter]
   public bool ManualLoading { get; set; }
 
@@ -183,7 +192,7 @@
     // Each view has a helper of its own. The one registered in the container is scoped, so all the views of one type on a page
     // shared it, and it only remembered the last one's data, which was then handed to the wrong view
     if (PersistState) {
-      _stateHelper ??= new(ApplicationState, NavigationManager, ApiResponseViewConfig.MaxPersistedBytes is null ? null : Services.GetService<ILoggerFactory>()?.CreateLogger<ApiResponseView<T>>()) {
+      _stateHelper ??= new(ApplicationState, NavigationManager, ApiResponseViewConfig.MaxPersistedBytes is null ? null : Services.GetService<ILoggerFactory>()?.CreateLogger<ApiResponseView<T>>(), ApiResponseViewConfig.PersistRenderModeFor(PersistRenderMode, ViewRenderMode)) {
         MaxPersistedBytes = ApiResponseViewConfig.MaxPersistedBytes
       };
       _apiResponse = await _stateHelper.Get(LoadApiResponse, Key, response => response.State == ApiResponseStates.Success);
@@ -194,6 +203,18 @@
       NavigationManager.NavigateTo($"{ApiResponseViewConfig.LogInUrl}?returnUrl=/{Uri.EscapeDataString(NavigationManager.ToBaseRelativePath(NavigationManager.Uri))}", forceLoad: true);
     }
   }
+
+  // The render mode the view runs in (set on the page, or on whatever else it's inside), so its data is only persisted for that.
+  // While the page is prerendered, it's the one the view will run in once the page is interactive, which is what Blazor's own
+  // [PersistentState] persists for. A view with none that isn't interactive is rendered statically, and never becomes
+  // interactive, so nothing reads its data, and persisting it for InteractiveServer keeps it out of the plain copy. Blazor only
+  // says from .NET 9
+#if NET9_0_OR_GREATER
+  private IComponentRenderMode? ViewRenderMode =>
+    AssignedRenderMode ?? (RendererInfo.IsInteractive ? null : RenderMode.InteractiveServer);
+#else
+  private IComponentRenderMode? ViewRenderMode => null;
+#endif
 
   public async Task Reload() =>
     _apiResponse = await LoadApiResponse();

@@ -107,6 +107,31 @@ namespace Pixata.Blazor.Tests {
     }
 
     [TestMethod]
+    public void PersistentStateHelper_NullRenderMode_RegistersForAuto() {
+      PersistentComponentStateHarness harness = new();
+      using PersistentStateHelper<ApiResponse<TestDto>> helper = new(harness.State, new TestNavigationManager(), null, null);
+
+      Assert.IsInstanceOfType<InteractiveAutoRenderMode>(harness.RenderModes[0]);
+      Assert.IsInstanceOfType<InteractiveAutoRenderMode>(helper.PersistRenderMode);
+    }
+
+    [TestMethod]
+    public async Task PersistentStateHelper_ServerRenderMode_RegistersForServerOnly() {
+      // In an app with both interactive render modes, Auto writes the data into WebAssembly's plain state as well as the server's
+      // encrypted one, so a Server page's data could be read in its source (#224)
+      PersistentComponentStateHarness harness = new();
+      using PersistentStateHelper<ApiResponse<TestDto>> helper = new(harness.State, new TestNavigationManager(), null, RenderMode.InteractiveServer);
+
+      await helper.Get(() => Task.FromResult(new ApiResponse<TestDto>(ApiResponseStates.Success, new TestDto("Jim Spriggs"))), Key);
+      await harness.RunPersistCallbacks();
+
+      Assert.AreEqual(1, harness.RenderModes.Count);
+      Assert.IsInstanceOfType<InteractiveServerRenderMode>(harness.RenderModes[0]);
+      Assert.IsInstanceOfType<InteractiveServerRenderMode>(helper.PersistRenderMode);
+      Assert.IsTrue(harness.Persisted.ContainsKey(Key));
+    }
+
+    [TestMethod]
     public async Task PersistentStateHelper_Persist_TwoHelpersWithTheSameKey_PersistsNeither() {
       // Whichever was persisted could be read back by the other, which would then show the wrong data
       PersistentComponentStateHarness harness = new();
