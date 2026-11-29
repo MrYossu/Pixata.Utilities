@@ -54,7 +54,7 @@ ApiResponseViewConfig.NotFound = _ => @<div>Sorry, we couldn't find that</div>;
 
 `LogInUrl` is the one you really do need to set, as it is where the component sends a user whose session has expired.
 
-You can also set `MessagePosition`, `FeedbackType` and `MessageIsHtml` there, which control how the messages raised by `Do()` and `Notify()` (see below) are shown, and `PersistState` and `MaxPersistedBytes`, which control whether the data loaded while the page is prerendered is used once it's interactive (see [prerendering](#prerendering)).
+You can also set `MessagePosition`, `FeedbackType` and `MessageIsHtml` there, which control how the messages raised by `Do()` and `Notify()` (see below) are shown, and `PersistState`, `MaxPersistedBytes` and `PersistRenderMode`, which control whether (and where) the data loaded while the page is prerendered is kept for when it's interactive (see [prerendering](#prerendering)).
 
 The default `Failure` fragment shows a general "Sorry, something went wrong" message, and puts the failure's message in an HTML comment, so you can see what went wrong on a live site with view source or the browser's developer tools. If you'd rather that wasn't visible, set your own `Failure`. Any `--` in the message has a space put in the middle (`- -`), so a message that contains `-->` can't end the comment early and have the rest of it rendered as HTML.
 
@@ -69,6 +69,24 @@ Only a successful response is persisted. Persisting anything else would hand a t
 If you have more than one `ApiResponseView` on a page, give each one a distinct `Key`, as that is what the state is stored against. Without one, the key is the page's address, so the views share it. Rather than risk a view being given another's data, views that share a key don't persist their data, and each loads it again once the page is interactive.
 
 >**Changed in v5.26.0.** The data was only persisted when the page went on to run in WebAssembly, so in a Blazor Server app (or a page that is `InteractiveServer`), every view loaded its data twice. It is now persisted for both. Also, all the views of one type on a page shared one persisted value, so only the last one's data was kept, and the others either loaded theirs again or, if they had no `Key`, could be handed the last one's data. Each view now persists its own.
+
+### Where the data is written
+
+Blazor writes the persisted data into the page, in one of two places. The server's copy is encrypted, so only the server can read it. WebAssembly's isn't, as the browser has to read it, so anyone can read it in the page's source, including any properties that the `Success` content doesn't show.
+
+Which one it goes into depends on the render mode it's persisted for. `InteractiveServer` puts it in the server's copy, `InteractiveWebAssembly` in WebAssembly's, and `InteractiveAuto` in both, as the page could go either way. In an app with only one interactive render mode, Blazor only writes that one's copy, so data persisted for `InteractiveAuto` only goes there.
+
+From .NET 9, the view persists its data for the render mode it runs in, whether that was set on the page, on the `Routes` component in `App.razor`, or on another component it's inside. So on an `InteractiveServer` page, the data only goes into the server's copy, and on an `InteractiveAuto` page, it goes into both. A view on a page with no interactive render mode is never interactive, so nothing reads its data, and it only goes into the server's copy.
+
+In .NET 8, Blazor doesn't say what render mode a component runs in, so the data is persisted for `InteractiveAuto`. For a Blazor Server app with both render modes, set this in `Program.cs` (it needs `using Microsoft.AspNetCore.Components.Web;`)...
+
+```csharp
+ApiResponseViewConfig.PersistRenderMode = RenderMode.InteractiveServer;
+```
+
+...or set `PersistRenderMode` on a view, which also overrides `ApiResponseViewConfig.PersistRenderMode`. Either way, Blazor only reads back the copy for the render mode the page runs in, so a view whose data is persisted for the wrong one loads it again once the page is interactive.
+
+>**Changed in v5.44.0.** The data was always persisted for `InteractiveAuto`, so in an app with both render modes, a Server page's data went into the page as plain JSON as well as encrypted (#224). If you worked round that with a subclass that persisted the data itself, you can remove it.
 
 ### What persisting the data means for your loader
 
@@ -136,6 +154,7 @@ Some components (a data grid with its own paging, for example) want to load thei
 | --- | --- | --- |
 | `Key` | `""` | The key used to persist the loaded data across prerendering. Needed if there is more than one view on a page |
 | `PersistState` | `ApiResponseViewConfig.PersistState`, which is `true` | Whether the data loaded while prerendering is persisted and used once the page is interactive, rather than calling `LoadApiResponse` again. See [prerendering](#prerendering) |
+| `PersistRenderMode` | `ApiResponseViewConfig.PersistRenderMode`, which is null | The render mode the data is persisted for, which decides whether it goes into the page encrypted, as plain JSON, or both. Null for the render mode the view runs in (from .NET 9), or `InteractiveAuto` in .NET 8. See [where the data is written](#where-the-data-is-written) |
 | `HideNonSuccess` | `false` | Renders nothing at all for any state other than `Success`. Useful for a panel that should just not appear if its data isn't available |
 | `MessageCssClass` | `""` | Extra classes for the `MessageView` that shows error messages |
 | `MessageIsHtml` | `ApiResponseViewConfig.MessageIsHtml`, which is `false` | Whether the messages in the `MessageView` are rendered as HTML rather than as text |

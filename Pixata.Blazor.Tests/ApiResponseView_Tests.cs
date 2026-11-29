@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -32,6 +33,7 @@ public class ApiResponseView_Tests {
     _ctx.Dispose();
     ApiResponseViewConfig.PersistState = true;
     ApiResponseViewConfig.MaxPersistedBytes = null;
+    ApiResponseViewConfig.PersistRenderMode = null;
   }
 
   // A page that was prerendered with "From the prerender" as the data, or a prerender if there's no state
@@ -140,6 +142,88 @@ public class ApiResponseView_Tests {
 
     Assert.IsTrue(_harness.Persisted.ContainsKey(Key));
   }
+
+  #region Persist render mode
+
+  // Which render mode the data is persisted for decides where Blazor writes it. In an app with both interactive render modes,
+  // InteractiveAuto writes it into the plain WebAssembly state as well as the server's encrypted one, so a Server page's data
+  // could be read in its source (#224)
+
+  [TestMethod]
+  public void PersistRenderMode_NotSet_PersistsForAuto() {
+    // The tests run in .NET 8, where Blazor doesn't say what render mode a view runs in
+    Setup(prerendered: false);
+    Render();
+
+    Assert.AreEqual(1, _harness.RenderModes.Count);
+    Assert.IsInstanceOfType<InteractiveAutoRenderMode>(_harness.RenderModes[0]);
+  }
+
+  [TestMethod]
+  public async Task PersistRenderMode_Server_PersistsForServerOnly() {
+    Setup(prerendered: false);
+    Render(p => p.Add(v => v.PersistRenderMode, RenderMode.InteractiveServer));
+
+    await _harness.RunPersistCallbacks();
+
+    Assert.AreEqual(1, _harness.RenderModes.Count);
+    Assert.IsInstanceOfType<InteractiveServerRenderMode>(_harness.RenderModes[0]);
+    Assert.IsTrue(_harness.Persisted.ContainsKey(Key));
+  }
+
+  [TestMethod]
+  public void ConfigPersistRenderMode_IsUsed() {
+    ApiResponseViewConfig.PersistRenderMode = RenderMode.InteractiveServer;
+    Setup(prerendered: false);
+    Render();
+
+    Assert.IsInstanceOfType<InteractiveServerRenderMode>(_harness.RenderModes[0]);
+  }
+
+  [TestMethod]
+  public void ConfigPersistRenderMode_CanBeOverriddenForOneView() {
+    ApiResponseViewConfig.PersistRenderMode = RenderMode.InteractiveServer;
+    Setup(prerendered: false);
+    Render(p => p.Add(v => v.PersistRenderMode, RenderMode.InteractiveWebAssembly));
+
+    Assert.IsInstanceOfType<InteractiveWebAssemblyRenderMode>(_harness.RenderModes[0]);
+  }
+
+  [TestMethod]
+  public void PersistRenderMode_Server_StillUsesThePrerenderedData() {
+    // The render mode only says where the data is written. Reading it back once the page is interactive is the same
+    Setup(prerendered: true);
+
+    IRenderedComponent<ApiResponseView<string>> view = Render(p => p.Add(v => v.PersistRenderMode, RenderMode.InteractiveServer));
+
+    Assert.AreEqual(0, _loads);
+    StringAssert.Contains(view.Markup, "From the prerender");
+  }
+
+  [TestMethod]
+  public void PersistRenderModeFor_AModeAskedFor_IsUsed() =>
+    Assert.IsInstanceOfType<InteractiveWebAssemblyRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(RenderMode.InteractiveWebAssembly, RenderMode.InteractiveServer));
+
+  [TestMethod]
+  public void PersistRenderModeFor_NoneAskedFor_UsesTheViewsRenderMode() {
+    Assert.IsInstanceOfType<InteractiveServerRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, RenderMode.InteractiveServer));
+    Assert.IsInstanceOfType<InteractiveWebAssemblyRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, RenderMode.InteractiveWebAssembly));
+    Assert.IsInstanceOfType<InteractiveAutoRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, RenderMode.InteractiveAuto));
+    // A render mode that doesn't prerender is still the one the view runs in
+    Assert.IsInstanceOfType<InteractiveServerRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, new InteractiveServerRenderMode(prerender: false)));
+  }
+
+  [TestMethod]
+  public void PersistRenderModeFor_NoneKnown_UsesAuto() {
+    Assert.IsInstanceOfType<InteractiveAutoRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, null));
+    // Blazor's state stores only take its own render modes, so one of an app's own would mean the data wasn't persisted at all
+    Assert.IsInstanceOfType<InteractiveAutoRenderMode>(ApiResponseViewConfig.PersistRenderModeFor(null, new CustomRenderMode()));
+  }
+
+  private sealed class CustomRenderMode : IComponentRenderMode {
+  }
+
+  #endregion
 
   private sealed class ListLoggerFactory : ILoggerFactory {
     public List<string> Warnings { get; } = [];

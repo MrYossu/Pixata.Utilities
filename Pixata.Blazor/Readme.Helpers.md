@@ -36,7 +36,15 @@ Each instance remembers one value, so each component needs its own. `AddPixataBl
 
 If you use more than one of these on a page, pass a distinct `key` to each, as that is what the state is stored against. If two helpers are given the same key (including no key, which uses the page's address), neither is persisted, so neither can be given the other's data, and both load theirs again once the page is interactive.
 
-The data is persisted whichever way the page goes on to run, Server or WebAssembly. Before v5.26.0, it was only persisted for WebAssembly, so a Blazor Server page loaded it twice.
+By default, the data is persisted for `InteractiveAuto`, so it's there whichever way the page goes on to run, Server or WebAssembly. Before v5.26.0, it was only persisted for WebAssembly, so a Blazor Server page loaded it twice.
+
+In an app with both interactive render modes, though, Blazor writes data persisted for `InteractiveAuto` into the page twice: once encrypted, for the server, and once as plain JSON, for WebAssembly, which anyone can read in the page's source. So pass the render mode the page runs in to the constructor, and the data only goes where that render mode reads it (see [where the data is written](Readme.ApiResponseView.md#where-the-data-is-written))...
+
+```csharp
+_stateHelper ??= new(ApplicationState, NavigationManager, null, RenderMode.InteractiveServer);
+```
+
+From .NET 9, a component's `AssignedRenderMode` is the render mode it runs in (null if it isn't interactive, which persists for `InteractiveAuto`), so you can pass that. The helper's `PersistRenderMode` says which one it's persisting for.
 
 In Blazor Server, the persisted data goes back up to the server in the message that starts the circuit, so data bigger than SignalR's `MaximumReceiveMessageSize` (32KB by default) stops the page becoming interactive. Set `MaxPersistedBytes` to persist only data whose JSON is smaller than that, and pass a logger to the constructor to have a warning logged when data isn't persisted for being too big...
 

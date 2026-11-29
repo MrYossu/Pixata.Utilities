@@ -29,6 +29,22 @@
   /// </summary>
   public static int? MaxPersistedBytes = null;
 
+  /// <summary>
+  /// The render mode an ApiResponseView persists its data for, which decides where Blazor writes it into the page. In an app that
+  /// has both interactive render modes, InteractiveServer writes it only into the server's state, which is encrypted, and
+  /// InteractiveWebAssembly only into WebAssembly's, which isn't, as the browser has to read it. InteractiveAuto writes it into both,
+  /// so the data a Server page loaded can be read in its source. Null, the default, for the render mode the view runs in, which
+  /// Blazor says from .NET 9, or InteractiveAuto in .NET 8. Can be overridden for one view with its PersistRenderMode parameter
+  /// </summary>
+  public static IComponentRenderMode? PersistRenderMode = null;
+
+  // The render mode a view persists its data for: the one asked for, or else the one the view runs in, as long as it's one of
+  // Blazor's own (as the state stores only accept those), or else InteractiveAuto, which both stores accept
+  internal static IComponentRenderMode PersistRenderModeFor(IComponentRenderMode? requested, IComponentRenderMode? assigned) =>
+    requested ?? (assigned is InteractiveServerRenderMode or InteractiveWebAssemblyRenderMode or InteractiveAutoRenderMode
+      ? assigned
+      : RenderMode.InteractiveAuto);
+
   public static RenderFragment<Yunit> Loader = _ =>@<Loader />;
 
   public static RenderFragment<Yunit> NotFound = _ => @<div>
