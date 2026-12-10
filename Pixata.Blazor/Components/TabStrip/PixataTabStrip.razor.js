@@ -9,10 +9,26 @@ export function attach(list, dotNet, vertical) {
     return 0;
   }
   const id = nextId++;
-  const state = { list, dotNet, vertical: !!vertical, overflowing: null, back: null, forward: null };
-  state.update = () => report(state);
+  const state = { list, dotNet, vertical: !!vertical, overflowing: null, back: null, forward: null, timer: 0, flips: [], pinned: false };
+  // Measure once for each burst of changes, and never during the call that attached us. In WebAssembly a call into .NET
+  // runs straight away, so reporting from here would re-render the tab strip before it knew it was attached, and it would
+  // attach again, for ever (#229). A timer rather than an animation frame, so a strip in a background tab is measured too
+  state.update = () => {
+    if (!state.timer) {
+      state.timer = setTimeout(() => {
+        state.timer = 0;
+        report(state);
+      });
+    }
+  };
+  state.windowResized = () => {
+    // The page's width has changed, so whether the tabs fit is worth deciding afresh
+    state.pinned = false;
+    state.flips = [];
+    state.update();
+  };
   list.addEventListener("scroll", state.update, { passive: true });
-  window.addEventListener("resize", state.update);
+  window.addEventListener("resize", state.windowResized);
   if (window.ResizeObserver) {
     state.resizeObserver = new ResizeObserver(state.update);
     state.resizeObserver.observe(list);
@@ -30,8 +46,11 @@ export function detach(id) {
   if (!state) {
     return;
   }
+  if (state.timer) {
+    clearTimeout(state.timer);
+  }
   state.list.removeEventListener("scroll", state.update);
-  window.removeEventListener("resize", state.update);
+  window.removeEventListener("resize", state.windowResized);
   if (state.resizeObserver) {
     state.resizeObserver.disconnect();
   }
@@ -48,7 +67,18 @@ function report(state) {
   const total = vertical ? list.scrollHeight : list.scrollWidth;
   // scrollLeft is negative in right-to-left layouts, so measure the distance from the start either way
   const position = Math.abs(vertical ? list.scrollTop : list.scrollLeft);
-  const overflowing = total - visible > 1;
+  let overflowing = total - visible > 1;
+  if (state.overflowing !== null && overflowing !== state.overflowing && !state.pinned) {
+    // Showing or hiding the scroll buttons changes the room the tabs have. If that keeps flipping whether they fit, keep the
+    // buttons rather than redrawing the strip every frame
+    const now = performance.now();
+    state.flips = state.flips.filter(t => now - t < 1000);
+    state.flips.push(now);
+    state.pinned = state.flips.length > 4;
+  }
+  if (state.pinned) {
+    overflowing = true;
+  }
   const back = overflowing && position > 1;
   const forward = overflowing && position + visible < total - 1;
   if (overflowing !== state.overflowing || back !== state.back || forward !== state.forward) {

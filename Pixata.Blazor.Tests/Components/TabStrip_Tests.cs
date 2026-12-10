@@ -692,6 +692,32 @@ public class TabStrip_Tests {
   }
 
   [TestMethod]
+  public void ScrollStateReportedWhileAttaching_DoesNotAttachAgain() {
+    // In WebAssembly the script can call back into .NET before attach has returned, which used to attach again for ever (#229)
+    using BunitContext context = PixataTestContext.Create();
+    BunitJSModuleInterop module = context.JSInterop.SetupModule(ModulePath);
+    JSRuntimeInvocationHandler<int> attach = module.Setup<int>("attach", _ => true);
+    IRenderedComponent<PixataTabStrip> cut = Render(context, Tabs(Specs("a", "b")), more: p => p.Add(c => c.Scrollable, true));
+    cut.InvokeAsync(() => cut.Instance.OnScrollStateChanged(true, false, true));
+    cut.InvokeAsync(() => cut.Instance.OnScrollStateChanged(false, false, false));
+    Assert.AreEqual(1, module.Invocations.Count(i => i.Identifier == "attach"));
+    attach.SetResult(4);
+    cut.InvokeAsync(() => cut.Instance.OnScrollStateChanged(true, false, true));
+    cut.WaitForAssertion(() => Assert.AreEqual(2, cut.FindAll(".pixata-blazor-tabstrip-scroll-button").Count));
+    cut.WaitForAssertion(() => Assert.AreEqual(1, module.Invocations["attach"].Count));
+  }
+
+  [TestMethod]
+  public void UnchangedScrollState_DoesNotRedrawTheTabStrip() {
+    using BunitContext context = PixataTestContext.Create();
+    IRenderedComponent<PixataTabStrip> cut = Render(context, Tabs(Specs("a")), more: p => p.Add(c => c.Scrollable, true));
+    cut.InvokeAsync(() => cut.Instance.OnScrollStateChanged(true, false, true));
+    int renders = cut.RenderCount;
+    cut.InvokeAsync(() => cut.Instance.OnScrollStateChanged(true, false, true));
+    Assert.AreEqual(renders, cut.RenderCount);
+  }
+
+  [TestMethod]
   public void Refresh_RedrawsTheTabs() {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<PixataTabStrip> cut = Render(context, Tabs(Specs("a")));

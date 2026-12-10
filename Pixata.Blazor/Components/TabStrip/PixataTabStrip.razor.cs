@@ -149,6 +149,7 @@ public partial class PixataTabStrip {
   private DotNetObjectReference<PixataTabStrip>? _dotNetReference;
   private int _scrollHandle;
   private bool _attachedVertical;
+  private bool _attaching;
   private bool _overflowing;
   private bool _canScrollBack;
   private bool _canScrollForward;
@@ -383,7 +384,7 @@ public partial class PixataTabStrip {
   /// </summary>
   [JSInvokable]
   public void OnScrollStateChanged(bool overflowing, bool canScrollBack, bool canScrollForward) {
-    if (_disposed) {
+    if (_disposed || (overflowing == _overflowing && canScrollBack == _canScrollBack && canScrollForward == _canScrollForward)) {
       return;
     }
     _overflowing = overflowing;
@@ -404,11 +405,17 @@ public partial class PixataTabStrip {
       // Not scrollable any more, or the tabs have moved between a row and a column, which the script measures differently
       await Detach();
     }
-    if (IsScrollable && _scrollHandle == 0) {
-      _dotNetReference ??= DotNetObjectReference.Create(this);
-      _attachedVertical = IsVertical;
-      _scrollHandle = await InvokeModule("attach", 0, _list, _dotNetReference, IsVertical);
-      _scrollActiveTabIntoView = true;
+    if (IsScrollable && _scrollHandle == 0 && !_attaching) {
+      // A render while the script is attaching (eg one the script asks for) must not attach the tab list a second time
+      _attaching = true;
+      try {
+        _dotNetReference ??= DotNetObjectReference.Create(this);
+        _attachedVertical = IsVertical;
+        _scrollHandle = await InvokeModule("attach", 0, _list, _dotNetReference, IsVertical);
+        _scrollActiveTabIntoView = true;
+      } finally {
+        _attaching = false;
+      }
     }
     if (_orderMayBeWrong) {
       _orderMayBeWrong = false;

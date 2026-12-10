@@ -104,6 +104,29 @@
   </ChildContent>
 </ComponentSample>
 
+<ComponentSample Title="Scrollable tabs, right to left">
+  <Description>
+    Scrollable tab strips in a right-to-left container. The first has tabs that fit, so it shows no scroll buttons; the
+    second has more than fit, and its buttons scroll the right way.
+  </Description>
+  <ChildContent>
+    <div dir="rtl" lang="he">
+      <PixataTabStrip @bind-ActiveTabId="_rtlLanguage" PersistTabContent="true" Scrollable="true" id="rtl-fit-tabs">
+        @foreach (string language in Languages) {
+          <PixataTab Id="@language" Title="@language" @key="language">
+            <p>@language</p>
+          </PixataTab>
+        }
+      </PixataTabStrip>
+      <PixataTabStrip Scrollable="true" @bind-ActiveTabId="_rtlMonth" class="mt-3" id="rtl-overflow-tabs">
+        @foreach (string month in Months) {
+          <PixataTab Id="@month" Title="@month" @key="month">The figures for @month.</PixataTab>
+        }
+      </PixataTabStrip>
+    </div>
+  </ChildContent>
+</ComponentSample>
+
 <ComponentSample Title="Dynamic and closeable tabs">
   <Description>
     Tabs added, removed and moved at runtime. The tabs can be closed with their close buttons (or the Delete key). The tab strip
@@ -172,6 +195,9 @@
   private PixataTabStripScrollButtonsPosition _scrollButtonsPosition = PixataTabStripScrollButtonsPosition.Split;
   private PixataTabStripScrollButtonsVisibility _scrollButtonsVisibility = PixataTabStripScrollButtonsVisibility.Auto;
   private string _pixataMonth = "June";
+  private static readonly string[] Languages = ["en-GB", "he-IL", "yi"];
+  private string _rtlLanguage = "en-GB";
+  private string _rtlMonth = "March";
   private bool _persist = true;
 
   private readonly List<string> _pixataDocuments = ["Pinned", "Report", "Letter", "Invoice"];
