@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Pixata.Extensions.Auditing.Models;
 using Pixata.Extensions.Auditing.Services;
@@ -33,6 +34,15 @@ public static class AuditApiEndpoints {
       AuditOperation? operation,
       AuditViewerServiceInterface service) =>
       Results.Ok(await service.GetAuditHistory(entityType, entityId, fromDate, toDate, user, operation)));
+
+    // The viewer's "All" view, which sends one entityType for each type it shows
+    group.MapGet("all-entries", async (
+      [FromQuery] string[] entityType,
+      DateTime? fromDate,
+      DateTime? toDate,
+      string? user,
+      AuditViewerServiceInterface service) =>
+      Results.Ok(await service.GetAllAuditEntries(entityType, fromDate, toDate, user)));
 
     return group;
   }

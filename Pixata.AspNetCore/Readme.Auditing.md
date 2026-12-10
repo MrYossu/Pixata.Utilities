@@ -86,8 +86,10 @@ Each audit entry stores...
 - **Operation** - Created, Updated or Deleted
 - **ChangedBy** - username from Identity or custom identifier
 - **ChangedAt** - UTC timestamp (the viewer can show it in another time zone)
-- **FullSnapshot** - complete JSON of the entity at that point in time
+- **FullSnapshot** - complete JSON of the entity at that point in time, stored as `{ "PropertyName": value }`
 - **ChangedProperties** - JSON of changed properties only (null for Create/Delete), stored as `{ "PropertyName": [oldValue, newValue] }`
+
+In both, the names are the properties' own C# names, such as `OrganisationId`, not camel case (`organisationId`), so match that if you query the JSON in the database.
 
 ## Opting out of auditing
 
@@ -210,6 +212,8 @@ builder.Services.AddAuditViewerHttpService(builder.HostEnvironment.BaseAddress +
 ```
 
 ...where the route matches the one you used in the server project.
+
+`MapAuditApi()` maps the endpoints the viewer calls: `entity-types`, `entity-ids`, `history` and (as of v2.5.0) `all-entries`, which the viewer's "All" view uses. Before v2.5.0, that view got a 404 in WASM and mixed-mode apps.
 
 ## Retention policy
 

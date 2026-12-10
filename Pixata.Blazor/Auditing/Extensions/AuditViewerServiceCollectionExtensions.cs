@@ -20,7 +20,9 @@ public static class AuditViewerServiceCollectionExtensions {
     services.AddHttpClient<AuditViewerHttpService>(client => {
       client.BaseAddress = new Uri(baseUrl);
     });
-    services.AddScoped<AuditViewerServiceInterface, AuditViewerHttpService>();
+    // Resolve the typed client, as AddScoped<Interface, Implementation>() would build the service itself, with the plain
+    // HttpClient from DI, which has no base address
+    services.AddScoped<AuditViewerServiceInterface>(sp => sp.GetRequiredService<AuditViewerHttpService>());
     return services;
   }
 }

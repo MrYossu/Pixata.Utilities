@@ -121,6 +121,8 @@
   --pixata-audit-changed-bg: #fff8e1;
   --pixata-audit-old-value-color: #c62828;
   --pixata-audit-new-value-color: #2e7d32;
+  /* The text of the "View history" links, which look like buttons */
+  --pixata-audit-view-button-color: var(--pixata-primary-color);
   /* The cross drawn by pixata-btn-close. By default it's the colour of the text around it, so it shows on a dark background too */
   --pixata-close-button-color: currentColor;
   /* Notifications. By default the toast follows the components' surface and text colours. The icon's background shows the type */
@@ -2933,7 +2935,8 @@ select.pixata-form-control:not([multiple]):not([size]) {
 /*
   AuditViewer, and the AuditTimeline and EntityPropertyDiff components inside it. The colours come from the variables above, so the
   viewer follows your theme. The three that have no general equivalent are --pixata-audit-changed-bg (behind a changed property),
-  --pixata-audit-old-value-color and --pixata-audit-new-value-color
+  --pixata-audit-old-value-color and --pixata-audit-new-value-color, plus --pixata-audit-view-button-color for the text of the
+  "View history" links
 */
 
 .pixata-blazor-audit-viewer {
@@ -3101,9 +3104,10 @@ select.pixata-form-control:not([multiple]):not([size]) {
 }
 
 /* The "View history" buttons are links, so the colour and underline are set for every state, or a host's a:hover or
-   a:visited rule (which beats a single class) would decide them */
-.pixata-blazor-audit-view-btn:link, .pixata-blazor-audit-view-btn:visited, .pixata-blazor-audit-view-btn:focus, .pixata-blazor-audit-view-btn:active {
-  color: var(--pixata-primary-color);
+   a:visited rule (which beats a single class) would decide them. The colour is important, as an app that puts this file
+   in a cascade layer loses to its own unlayered a rule whatever the specificity, and the text would match the background */
+.pixata-blazor-audit-view-btn, .pixata-blazor-audit-view-btn:link, .pixata-blazor-audit-view-btn:visited, .pixata-blazor-audit-view-btn:focus, .pixata-blazor-audit-view-btn:active, .pixata-blazor-audit-view-btn:hover {
+  color: var(--pixata-audit-view-button-color) !important;
   text-decoration: none;
 }
 
