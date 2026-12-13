@@ -5,7 +5,8 @@
 @*
   A date picker that shows Hebrew dates as well as Gregorian ones, and shades Shabbos, Yom Tov, other non-working days and bank
   holidays, as Pixata.Blazor.TelerikComponents' TelerikHebrewDatePicker does. The text box shows the date (Hebrew, Gregorian or
-  both) and can't be typed in; the date is picked from the calendar, which is PixataCalendar with a DayInfo
+  both), and a date can be typed into it or picked from the calendar, which is PixataCalendar with a DayInfo. What's typed
+  isn't rendered back into the box, so keys typed quickly in Blazor Server aren't lost to a redraw; see ResetText
 *@
 <span @ref="_wrapper" class="@WrapperClass" style="@WidthStyle">
   <input @ref="_input"
@@ -14,8 +15,8 @@
          id="@Id"
          type="text"
          role="combobox"
-         readonly
-         value="@Text"
+         readonly="@(ReadOnly || !AllowTyping)"
+         value="@(_shownText ?? Text)"
          placeholder="@Placeholder"
          autocomplete="off"
          disabled="@(!Enabled)"
@@ -24,10 +25,12 @@
          aria-haspopup="dialog"
          aria-expanded="@(_open ? "true" : "false")"
          aria-controls="@(_open ? PopupId : null)"
-         aria-invalid="@(IsInvalid ? "true" : null)"
+         aria-invalid="@(Invalid ? "true" : null)"
          @onclick="OpenFromInput"
          @onfocus="OnInputFocus"
          @onblur="() => _refocusing = false"
+         @oninput="OnInput"
+         @onchange="CommitTyped"
          @onkeydown="OnInputKeyDown" />
   @if (ShowClearButton && IsNullable && CurrentDate is not null && Enabled && !ReadOnly) {
     <span class="pixata-blazor-dateinput-clear" role="button" title="@ClearText" aria-label="@ClearText" @onclick="Clear">

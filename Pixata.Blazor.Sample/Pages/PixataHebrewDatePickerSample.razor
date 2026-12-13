@@ -6,7 +6,7 @@
 
 <h3>Pixata Hebrew date picker</h3>
 
-<p><code>PixataHebrewDatePicker</code> is a replacement for <code>TelerikHebrewDatePicker</code> that doesn't need Telerik. The text box shows the Hebrew date, the Gregorian date or both, and the calendar can show the Hebrew day under each Gregorian one, and shade Shabbos, Yom Tov, other non-working days and bank holidays. See <a href="https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#hebrew-date-picker">the documentation</a>.</p>
+<p><code>PixataHebrewDatePicker</code> is a replacement for <code>TelerikHebrewDatePicker</code> that doesn't need Telerik. The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it, Hebrew (such as <span dir="rtl" lang="he">כ״ב כסלו תשפ״ז</span>) or Gregorian, then Enter. Down moves into the calendar, where the arrow keys move around the days. The calendar can show the Hebrew day under each Gregorian one, and shade Shabbos, Yom Tov, other non-working days and bank holidays. See <a href="https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#hebrew-date-picker">the documentation</a>.</p>
 
 <ComponentSample Title="Shabbos, Yom Tov and bank holidays">
   <Description>
@@ -51,7 +51,7 @@
 
 <ComponentSample Title="A nullable DateOnly in a form, with your own colours">
   <Description>
-    <p>The value is a <code>DateOnly?</code>, so there is a clear button and the placeholder shows when there is no date. The picker is validated as the other inputs are.</p>
+    <p>The value is a <code>DateOnly?</code>, so there is a clear button and the placeholder shows when there is no date. The picker is validated as the other inputs are, and something typed that isn't a date shows a message and stops the form being saved.</p>
   </Description>
   <ChildContent>
     <EditForm Model="_form">
