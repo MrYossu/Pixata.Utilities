@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Pixata.Extensions;
 
 namespace Pixata.Blazor.Components;
@@ -110,6 +111,109 @@ public static class PixataHebrewDates {
     (int year, int month, int day) = ToHebrewDate(date);
     return $"{LeftToRightMark}{day}{LeftToRightMark} {MonthName(year, month)} {LeftToRightMark}{year}{LeftToRightMark}";
   }
+
+  /// <summary>
+  /// Reads a Hebrew date typed as the day, the month and the year, such as <c>12 כסלו 5787</c> (as <see cref="Format"/>
+  /// writes it) or <c>י״ב כסלו תשפ״ז</c>. The day and year can be in digits or letters, with or without ׳ and ״, and the year
+  /// can leave out the thousands (<c>787</c> or <c>תשפ״ז</c>) or have them in letters (<c>ה׳תשפ״ז</c>). The month can be
+  /// spelt as <see cref="MonthName"/> spells it, or as חשוון, מרחשוון, כסליו, איר, סיוון or מנחם אב, with or without ב in
+  /// front (as in י״ב בכסלו). In a leap year, אדר א
+  /// (or אדר ראשון) and אדר ב (or אדר שני) are the two Adars, and אדר on its own is אדר א. In a year that isn't a leap year,
+  /// they are all אדר
+  /// </summary>
+  /// <returns>True, with the date, if the text is a Hebrew date in the range the Hebrew calendar supports</returns>
+  public static bool TryParse(string? text, out DateTime date) {
+    date = default;
+    if (string.IsNullOrWhiteSpace(text)) {
+      return false;
+    }
+    string[] parts = WithoutDirectionMarks(text).Replace(',', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    if (parts.Length < 3
+        || ParseNumber(parts[0], false) is not int day
+        || ParseNumber(parts[^1], true) is not int year
+        || MonthIndex(string.Join(' ', parts[1..^1])) is not (int month, bool adarTwo)) {
+      return false;
+    }
+    if (year < 1000) {
+      year += 5000;
+    }
+    try {
+      bool leap = Calendar.GetMonthsInYear(year) == 13;
+      int calendarMonth = !leap || month < 6 ? month : month == 6 ? (adarTwo ? 7 : 6) : month + 1;
+      if (day < 1 || day > Calendar.GetDaysInMonth(year, calendarMonth)) {
+        return false;
+      }
+      date = Calendar.ToDateTime(year, calendarMonth, day, 0, 0, 0, 0);
+      return true;
+    } catch (ArgumentOutOfRangeException) {
+      // A year outside the range .NET's Hebrew calendar covers
+      return false;
+    }
+  }
+
+  /// <summary>
+  /// The text without the marks that keep numbers in order in right-to-left text, such as the ones <see cref="Format"/> adds,
+  /// and without the spaces at either end
+  /// </summary>
+  public static string WithoutDirectionMarks(string text) =>
+    new string([.. text.Where(c => c is not (LeftToRightMark or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069')))]).Trim();
+
+  private static readonly Dictionary<char, int> LetterValues = new() {
+    ['א'] = 1, ['ב'] = 2, ['ג'] = 3, ['ד'] = 4, ['ה'] = 5, ['ו'] = 6, ['ז'] = 7, ['ח'] = 8, ['ט'] = 9, ['י'] = 10, ['כ'] = 20, ['ך'] = 20,
+    ['ל'] = 30, ['מ'] = 40, ['ם'] = 40, ['נ'] = 50, ['ן'] = 50, ['ס'] = 60, ['ע'] = 70, ['פ'] = 80, ['ף'] = 80, ['צ'] = 90, ['ץ'] = 90,
+    ['ק'] = 100, ['ר'] = 200, ['ש'] = 300, ['ת'] = 400
+  };
+
+  // Geresh and gershayim, and the apostrophes and quotes typed in their place
+  private static bool IsNumberMark(char c) =>
+    c is '׳' or '״' or '\'' or '"' or '\u2019' or '\u201D';
+
+  // A number in digits, or in Hebrew letters. In a year, a letter followed by a geresh and more letters is the thousands,
+  // as in ה׳תשפ״ז
+  private static int? ParseNumber(string text, bool year) {
+    if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number)) {
+      return number;
+    }
+    int thousands = 0;
+    if (year && text.Length > 2 && LetterValues.TryGetValue(text[0], out int first) && IsNumberMark(text[1]) && LetterValues.ContainsKey(text[2])) {
+      thousands = first * 1000;
+      text = text[2..];
+    }
+    int total = 0;
+    foreach (char c in text) {
+      if (LetterValues.TryGetValue(c, out int value)) {
+        total += value;
+      } else if (!IsNumberMark(c)) {
+        return null;
+      }
+    }
+    return total == 0 ? null : thousands + total;
+  }
+
+  // The month's place in a year that isn't a leap year (so Adar is 6 and Elul 12), and whether it's Adar II. The month can
+  // have ב in front, as in י״ב בכסלו
+  private static (int Month, bool AdarTwo)? MonthIndex(string text) {
+    string name = new([.. text.Where(c => !IsNumberMark(c))]);
+    return MonthIndexOf(name) ?? (name.StartsWith('ב') ? MonthIndexOf(name[1..]) : null);
+  }
+
+  private static (int Month, bool AdarTwo)? MonthIndexOf(string name) =>
+    name switch {
+      "תשרי" => (1, false),
+      "חשון" or "חשוון" or "מרחשון" or "מרחשוון" or "מר חשון" or "מר חשוון" => (2, false),
+      "כסלו" or "כסליו" => (3, false),
+      "טבת" => (4, false),
+      "שבט" => (5, false),
+      "אדר" or "אדר א" or "אדר ראשון" or "אדר 1" => (6, false),
+      "אדר ב" or "אדר שני" or "אדר 2" => (6, true),
+      "ניסן" => (7, false),
+      "אייר" or "איר" => (8, false),
+      "סיון" or "סיוון" => (9, false),
+      "תמוז" => (10, false),
+      "אב" or "מנחם אב" => (11, false),
+      "אלול" => (12, false),
+      _ => null
+    };
 
   /// <summary>
   /// The Hebrew day of the month in Hebrew letters, such as י״ב, as shown under the day in the picker's calendar

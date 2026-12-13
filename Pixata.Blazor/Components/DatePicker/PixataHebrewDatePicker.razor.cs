@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
@@ -18,7 +21,9 @@ namespace Pixata.Blazor.Components;
 /// <typeparam name="TValue"><see cref="DateTime"/>, <see cref="DateOnly"/>, or a nullable version of either</typeparam>
 public partial class PixataHebrewDatePicker<TValue> {
   private static readonly Type UnderlyingType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
-  private static readonly string[] PreventedKeys = ["Alt+ArrowDown", "Alt+ArrowUp"];
+  // Down and Alt+Down open the calendar (or move into it), and Alt+Up closes it, so they shouldn't scroll the page or move
+  // the caret too
+  private static readonly string[] PreventedKeys = ["ArrowDown", "Alt+ArrowUp"];
 
   [Inject]
   private IJSRuntime Js { get; set; } = null!;
@@ -119,8 +124,8 @@ public partial class PixataHebrewDatePicker<TValue> {
   public bool OpenOnRight { get; set; }
 
   /// <summary>
-  /// Opens the calendar when the text box gets the focus. The focus stays in the text box; Alt+Down or Space moves it into
-  /// the calendar. The calendar also opens when the text box or the button is clicked
+  /// Opens the calendar when the text box gets the focus. The focus stays in the text box, so the date can still be typed, and
+  /// Down moves it into the calendar. The calendar also opens when the text box or the button is clicked
   /// </summary>
   [Parameter]
   public bool OpenOnFocus { get; set; }
@@ -148,6 +153,25 @@ public partial class PixataHebrewDatePicker<TValue> {
   /// </summary>
   [Parameter]
   public PixataCalendarTodayPosition TodayPosition { get; set; } = PixataCalendarTodayPosition.Header;
+
+  /// <summary>
+  /// Lets the date be typed into the text box, as a Gregorian date (such as <c>13/12/2026</c> or <c>13 Dec 2026</c>, in the
+  /// culture's formats or <see cref="GregorianFormat"/>) or a Hebrew one (such as <c>22 כסלו 5787</c> or
+  /// <c>כ״ב כסלו תשפ״ז</c>). It becomes the value when the user presses Enter or leaves the box. A date that can't be read,
+  /// or can't be picked, leaves the value as it was and shows the picker as invalid, with <see cref="InvalidDateText"/> in
+  /// the form's validation messages. Defaults to true. When false, the text box can't be typed in, and Space opens the
+  /// calendar and Delete clears the date, as before version 5.47.0
+  /// </summary>
+  [Parameter]
+  public bool AllowTyping { get; set; } = true;
+
+  /// <summary>
+  /// The validation message for a typed date that can't be read, or is outside <see cref="MinDate"/> and
+  /// <see cref="MaxDate"/> or in <see cref="DisabledDates"/>. <c>{0}</c> is replaced by what was typed. Defaults to
+  /// "{0} isn't a date that can be chosen"
+  /// </summary>
+  [Parameter]
+  public string InvalidDateText { get; set; } = "{0} isn't a date that can be chosen";
 
   /// <summary>
   /// When true, the date can be seen but not changed
@@ -220,6 +244,14 @@ public partial class PixataHebrewDatePicker<TValue> {
   private bool _refocusing;
   private DateTime _calendarDate = DateTime.Today;
   private PixataCalendarView _calendarView = PixataCalendarView.Month;
+  // What has been typed into the text box, if it's different from the date's text, and not yet the value (or couldn't be)
+  private string? _typedText;
+  // Rendered in the text box in place of the date's text for a moment, when the typed text is replaced. See ResetText
+  private string? _shownText;
+  private bool _parsingFailed;
+  private ValidationMessageStore? _parsingMessages;
+  private EditContext? _parsingContext;
+  private TValue _lastValue = default!;
 
   private string PopupId =>
     $"pixata-hebrewdatepicker-{_uid}";
@@ -257,10 +289,15 @@ public partial class PixataHebrewDatePicker<TValue> {
       }
       : "";
 
+  // Invalid in the form, or because what was typed isn't a date that can be chosen (which is in the form's messages too, if
+  // there is a form)
+  private bool Invalid =>
+    IsInvalid || _parsingFailed;
+
   private string WrapperClass =>
     PixataCss.Classes("pixata-blazor-dateinput", "pixata-blazor-datepicker", "pixata-blazor-hebrewdatepicker",
                       $"pixata-blazor-dateinput-{(string.IsNullOrWhiteSpace(Size) ? PixataThemeConstants.Size.Medium : Size)}",
-                      IsInvalid ? "pixata-blazor-dateinput-invalid" : null, Enabled ? null : "pixata-blazor-dateinput-disabled",
+                      Invalid ? "pixata-blazor-dateinput-invalid" : null, Enabled ? null : "pixata-blazor-dateinput-disabled",
                       _open ? "pixata-blazor-datepicker-open" : null, Class);
 
   private string? WidthStyle =>
@@ -279,6 +316,12 @@ public partial class PixataHebrewDatePicker<TValue> {
     base.OnParametersSet();
     if (!GregorianPrimary) {
       throw new NotSupportedException("PixataHebrewDatePicker always shows Gregorian months, so GregorianPrimary can't be false. Remove it, or set it to true");
+    }
+    // A new value from the page replaces anything typed, as its text is drawn in the box
+    if (!EqualityComparer<TValue>.Default.Equals(Value, _lastValue)) {
+      _lastValue = Value;
+      _typedText = null;
+      ClearParsingError();
     }
   }
 
@@ -406,8 +449,10 @@ public partial class PixataHebrewDatePicker<TValue> {
       return;
     }
     switch (e.Key) {
-      case "ArrowDown" when e.AltKey:
-      case " ":
+      case "ArrowDown":
+      case " " when !AllowTyping:
+        // A date typed and not yet the value becomes the value first, so the calendar shows it
+        await CommitTyped();
         if (_open) {
           // The calendar was opened by a click or the focus, so the focus is still here
           _focusCalendar = true;
@@ -422,12 +467,118 @@ public partial class PixataHebrewDatePicker<TValue> {
       case "Tab":
         await Close();
         break;
-      case "Delete":
-      case "Backspace":
+      case "Enter":
+        // Before the browser submits the form the picker is in, so it's submitted with the date typed
+        await CommitTyped();
+        break;
+      case "Delete" or "Backspace" when !AllowTyping:
         if (IsNullable) {
           await SetValue(null);
         }
         break;
+    }
+  }
+
+  // While the user types, the calendar (if it's open) goes to the date typed, once it's one that can be chosen
+  private void OnInput(ChangeEventArgs e) {
+    _typedText = e.Value?.ToString() ?? "";
+    if (_open && TryParseTyped(PixataHebrewDates.WithoutDirectionMarks(_typedText), out DateTime date) && CanBeChosen(date)) {
+      _calendarDate = date;
+    }
+  }
+
+  // Makes what was typed the value, when the user presses Enter or leaves the text box. Text that isn't a date that can be
+  // chosen leaves the value alone, and shows the picker as invalid until it's changed
+  private async Task CommitTyped() {
+    if (_typedText is not string typed) {
+      return;
+    }
+    string text = PixataHebrewDates.WithoutDirectionMarks(typed);
+    if (text == PixataHebrewDates.WithoutDirectionMarks(Text)) {
+      ClearParsingError();
+      await ResetText(typed);
+    } else if (text == "") {
+      // A date that can't be null keeps its value, which goes back in the box
+      ClearParsingError();
+      if (IsNullable) {
+        await SetValue(null);
+      }
+      await ResetText(typed);
+    } else if (TryParseTyped(text, out DateTime date) && CanBeChosen(date)) {
+      ClearParsingError();
+      await SetValue(date);
+      _calendarDate = date;
+      await ResetText(typed);
+    } else {
+      SetParsingError(text);
+    }
+  }
+
+  // A Gregorian date in the culture's formats or GregorianFormat, or a Hebrew one. When the box shows both dates, the one
+  // that has been changed is read
+  private bool TryParseTyped(string text, out DateTime date) {
+    if (TryParseGregorian(text, out date) || PixataHebrewDates.TryParse(text, out date)) {
+      return true;
+    }
+    Match both = BothDates().Match(text);
+    if (both.Success) {
+      string gregorian = both.Groups["gregorian"].Value.Trim();
+      bool gregorianChanged = CurrentDate is not DateTime current || gregorian != Gregorian(current);
+      return gregorianChanged ? TryParseGregorian(gregorian, out date) : PixataHebrewDates.TryParse(both.Groups["hebrew"].Value, out date);
+    }
+    return false;
+  }
+
+  private bool TryParseGregorian(string text, out DateTime date) {
+    bool parsed = DateTime.TryParseExact(text, GregorianFormat, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out date)
+                  || DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out date);
+    date = date.Date;
+    return parsed;
+  }
+
+  [GeneratedRegex(@"^(?<hebrew>.*)\((?<gregorian>[^()]*)\)$")]
+  private static partial Regex BothDates();
+
+  private bool CanBeChosen(DateTime date) =>
+    PixataHebrewDates.IsSupported(date) && date >= EffectiveMin && date <= EffectiveMax && DisabledDates?.Any(d => d.Date == date) != true;
+
+  // Puts the date's text back in the box, in place of what was typed. Blazor only writes to the box when the text it renders
+  // changes, and what's typed is never rendered, so when the date's text is the same as before (the date typed was the date
+  // it already had, or couldn't be null), the box is drawn once with the typed text, and then with the date's
+  private async Task ResetText(string typed) {
+    _typedText = null;
+    if (typed == Text) {
+      return;
+    }
+    _shownText = typed;
+    StateHasChanged();
+    await Task.Yield();
+    _shownText = null;
+    StateHasChanged();
+  }
+
+  private void SetParsingError(string text) {
+    _parsingFailed = true;
+    if (EditContext is not null && FieldIdentifier is { } field) {
+      if (_parsingContext != EditContext) {
+        _parsingMessages?.Clear();
+        _parsingMessages = new(EditContext);
+        _parsingContext = EditContext;
+      }
+      _parsingMessages!.Clear(field);
+      _parsingMessages.Add(field, string.Format(CultureInfo.CurrentCulture, InvalidDateText, text));
+      EditContext.NotifyValidationStateChanged();
+    }
+  }
+
+  private void ClearParsingError() {
+    if (!_parsingFailed) {
+      return;
+    }
+    _parsingFailed = false;
+    if (_parsingMessages is not null) {
+      _parsingMessages.Clear();
+      _parsingContext?.NotifyValidationStateChanged();
     }
   }
 
@@ -439,13 +590,23 @@ public partial class PixataHebrewDatePicker<TValue> {
   }
 
   private async Task Pick(DateTime date) {
+    string? typed = _typedText;
+    ClearParsingError();
     await SetValue(date.Date);
     await CloseAndFocus();
+    if (typed is not null) {
+      await ResetText(typed);
+    }
   }
 
   private async Task Clear() {
+    string? typed = _typedText;
+    ClearParsingError();
     await SetValue(null);
     await Close();
+    if (typed is not null) {
+      await ResetText(typed);
+    }
   }
 
   private async Task SetValue(DateTime? date) {
@@ -454,6 +615,14 @@ public partial class PixataHebrewDatePicker<TValue> {
       : UnderlyingType == typeof(DateOnly) ? (TValue)(object)DateOnly.FromDateTime(d) : (TValue)(object)d;
     if (await UpdateValue(value)) {
       await OnChange.InvokeAsync(value);
+    }
+  }
+
+  protected override void Dispose(bool disposing) {
+    base.Dispose(disposing);
+    // A form shouldn't stay invalid because of a picker that has gone
+    if (disposing) {
+      ClearParsingError();
     }
   }
 }

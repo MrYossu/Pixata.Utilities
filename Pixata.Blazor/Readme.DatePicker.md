@@ -182,6 +182,8 @@ The focus stays in the input when the calendar is opened by clicking, so you can
 | `StartLabel`, `EndLabel` | `string` | The labels above the inputs. Default to "Start" and "End". Set them to `null` or `""` for no labels |
 | `StartPlaceholder`, `EndPlaceholder` | `string` | Shown in an empty input that doesn't have focus |
 | `StartId`, `EndId` | `string` | The ids of the inputs. If you don't set them, ids are generated so that the labels work |
+| `AllowTyping` | `bool` | Lets a date be typed into the text box. Defaults to true. See [typing a Hebrew or Gregorian date](#typing-a-hebrew-or-gregorian-date) |
+| `InvalidDateText` | `string` | The validation message for a typed date that can't be read or picked, where `{0}` is what was typed. Defaults to "{0} isn't a date that can be chosen" |
 | `Enabled`, `ReadOnly` | `bool` | As you'd expect. Neither opens the calendar |
 | `ShowClearButton` | `bool` | Shows an x in each input that clears it. Only for nullable types |
 | `Size` | `string` | The size of both inputs: `sm`, `md` (the default) or `lg`. See `PixataThemeConstants.Size` |
@@ -262,7 +264,7 @@ It works inside an `EditForm` in the same way as the date picker (see [forms](#f
 
 `PixataHebrewDatePicker` is a date picker for apps that work with the Jewish calendar. It does what `TelerikHebrewDatePicker` (in Pixata.Blazor.TelerikComponents) does, without needing Telerik, and takes the same parameters, so moving to it is mostly a rename (see [below](#moving-from-telerikhebrewdatepicker)). The [sample page](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor.Sample/Pages/PixataHebrewDatePickerSample.razor) shows it.
 
-The text box shows the Hebrew date, the Gregorian date or both, and can't be typed in. The calendar is `PixataCalendar`, showing Gregorian months with the Hebrew months they span above it, and optionally the Hebrew day of the month under each day. It can shade Shabbos and Yom Tov, other non-working days, and bank holidays, each in its own colour, and give each day a tooltip saying what it is...
+The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it (see [typing a Hebrew or Gregorian date](#typing-a-hebrew-or-gregorian-date)). The calendar is `PixataCalendar`, showing Gregorian months with the Hebrew months they span above it, and optionally the Hebrew day of the month under each day. It can shade Shabbos and Yom Tov, other non-working days, and bank holidays, each in its own colour, and give each day a tooltip saying what it is...
 
 ```razor
 <PixataHebrewDatePicker @bind-Value="_booking.Date"
@@ -308,9 +310,25 @@ It binds to a `DateTime`, `DateTime?`, `DateOnly` or `DateOnly?`, and any other 
 
 It has `Open()`, `Close()` and `FocusAsync()` methods.
 
-The calendar opens when the text box or the button is clicked, or with Alt+Down or Space in the text box. It closes when a day is picked, on Escape, Alt+Up or Tab, or when the user clicks somewhere else. Delete or Backspace in the text box clears a nullable date.
+The calendar opens when the text box or the button is clicked, or with Down (or Alt+Down) in the text box, which also moves the focus into it, so the arrow keys move around the days and Enter picks one. It closes when a day is picked, on Escape, Alt+Up or Tab, or when the user clicks somewhere else.
 
-With `OpenOnFocus="true"`, the calendar opens as soon as the text box gets the focus, and the focus stays in the text box. Alt+Down or Space then moves it into the calendar, and Tab closes the calendar and goes on to the next field.
+With `OpenOnFocus="true"`, the calendar opens as soon as the text box gets the focus, and the focus stays in the text box, so the date can still be typed. Down then moves the focus into the calendar, and Tab closes the calendar and goes on to the next field.
+
+### Typing a Hebrew or Gregorian date
+
+The date can be typed into the text box, whatever it shows. It becomes the value when the user presses Enter (before the form the picker is in is submitted, so the form gets the date typed), presses Down, or leaves the box...
+
+- A Gregorian date, in any of the culture's formats (such as `13/12/2026`, `13 Dec 2026` or `13 December 2026` in the UK) or in `GregorianFormat`.
+- A Hebrew date, as the day, the month and the year, such as `22 כסלו 5787` (as the box shows it), `כ״ב כסלו תשפ״ז` or `כ״ב בכסלו ה׳תשפ״ז`. The day and year can be in digits or letters, the thousands can be left off the year, and the months can have their usual other spellings, such as מרחשוון. In a leap year, `אדר א` and `אדר ב` (or `אדר ראשון` and `אדר שני`) are the two Adars, and `אדר` on its own is the first.
+- With `InputDisplay="PixataDateInputDisplay.Both"`, a change to either date. If the Gregorian one in brackets has changed, that's the one read.
+
+While the date is being typed, an open calendar moves to it as soon as it's a date that can be picked. Emptying the box clears a nullable date, and puts a date that can't be null back.
+
+Something that isn't a date, or is a date outside `MinDate` and `MaxDate` or in `DisabledDates`, leaves the value as it was, and the picker is shown as invalid, with `InvalidDateText` in the form's validation messages, so the form can't be submitted until the date is fixed, a date is picked from the calendar, or the box is emptied. Without a form, it's just shown as invalid.
+
+`PixataHebrewDates.TryParse(text, out date)` reads a Hebrew date in the same way, if you need it yourself.
+
+`AllowTyping="false"` makes the text box read-only, as it was before version 5.47.0. Space in the box then opens the calendar, as Down does, and Delete or Backspace clears a nullable date.
 
 ### The Hebrew dates and holidays
 
@@ -319,6 +337,8 @@ The rules are in the static `PixataHebrewDates` class, which you can use yoursel
 | Member | What it gives |
 | --- | --- |
 | `Format(date)` | The Hebrew date, such as ‎3‎ תשרי ‎5787‎, or `""` for a date outside the range .NET supports |
+| `TryParse(text, out date)` | Reads a Hebrew date typed as the day, month and year, in digits or letters, such as כ״ב כסלו תשפ״ז. See [typing a Hebrew or Gregorian date](#typing-a-hebrew-or-gregorian-date) |
+| `WithoutDirectionMarks(text)` | The text without the marks that keep numbers in order in right-to-left text, such as the ones `Format` adds |
 | `DayInLetters(date)` | The day of the Hebrew month in letters, such as ג׳ |
 | `ToHebrewDate(date)` | The Hebrew year, month and day, with the months counted from Tishrei as in .NET's `HebrewCalendar` |
 | `MonthName(year, month)` | The name of a Hebrew month, with אדר א and אדר ב in a leap year |
@@ -337,6 +357,7 @@ The parameters have the same names, so most pages only need the component's name
 - The calendar's header has a title that goes up to a year view, with Today between the arrows. For the Telerik picker's layout, with a list of years beside the month's name and Today at the bottom, add `ShowYearDropdown="true"` and `TodayPosition="PixataCalendarTodayPosition.Footer"`.
 - It binds to `DateOnly` and `DateOnly?` as well.
 - It's styled by [the stylesheet](Readme.Styling.md), like the other date pickers, and its classes all start with `pixata-blazor-` (see [styling](#styling)).
+- A date can be typed into the text box, Hebrew or Gregorian. `AllowTyping="false"` turns that off.
 
 ## Calendar
 
@@ -441,7 +462,7 @@ The Hebrew date picker has the date picker's classes, and these of its own...
 | Class | What it is |
 | --- | --- |
 | `pixata-blazor-hebrewdatepicker` | The whole component |
-| `pixata-blazor-hebrewdatepicker-input` | The text box |
+| `pixata-blazor-hebrewdatepicker-input` | The text box. It has the `readonly` attribute when it can't be typed in, and the date input's `pixata-blazor-dateinput-invalid` on the whole picker when what's typed isn't a date that can be chosen |
 | `pixata-blazor-hebrewdatepicker-popup` | The popup |
 | `pixata-blazor-hebrewdatepicker-months` | The Hebrew months above the calendar |
 | `pixata-blazor-hebrewdatepicker-shabbos-yomtov`, `pixata-blazor-hebrewdatepicker-other-non-work-day`, `pixata-blazor-hebrewdatepicker-bank-holiday` | A day shaded as Shabbos or Yom Tov, another non-working day, or a bank holiday |

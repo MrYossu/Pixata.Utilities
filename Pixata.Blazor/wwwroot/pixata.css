@@ -1227,8 +1227,8 @@ select.pixata-form-control:not([multiple]):not([size]) {
   color: var(--pixata-datepicker-subtle-color);
 }
 
-/* The text box can't be typed in, and clicking it opens the calendar */
-.pixata-blazor-hebrewdatepicker-input {
+/* Clicking the text box opens the calendar. With AllowTyping="false" it can't be typed in, so it has the pointer */
+.pixata-blazor-hebrewdatepicker-input[readonly] {
   cursor: pointer;
 }
 

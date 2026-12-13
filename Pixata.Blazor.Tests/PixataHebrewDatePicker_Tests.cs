@@ -60,6 +60,56 @@ public class PixataHebrewDatePicker_Tests {
   }
 
   [TestMethod]
+  public void HebrewDates_TryParse_ReadsWhatFormatWrites() {
+    // Three years, the first two of them leap years, so both Adars are in there
+    for (DateTime date = new(2024, 1, 1); date < new DateTime(2027, 1, 1); date = date.AddDays(1)) {
+      Assert.IsTrue(PixataHebrewDates.TryParse(PixataHebrewDates.Format(date), out DateTime parsed), PixataHebrewDates.Format(date));
+      Assert.AreEqual(date, parsed);
+    }
+  }
+
+  [TestMethod]
+  public void HebrewDates_TryParse_ReadsLettersAndOtherSpellings() {
+    DateTime chanukah = new(2026, 12, 5);
+    Assert.AreEqual((5787, 3, 25), PixataHebrewDates.ToHebrewDate(chanukah));
+    foreach (string text in new[] { "כ״ה כסלו תשפ״ז", "כה כסליו ה׳תשפ״ז", "25 בכסלו 787", "כ\"ה כסלו, תשפ\"ז", " 25  כסלו  5787 " }) {
+      Assert.IsTrue(PixataHebrewDates.TryParse(text, out DateTime parsed), text);
+      Assert.AreEqual(chanukah, parsed, text);
+    }
+    Assert.IsTrue(PixataHebrewDates.TryParse("ט״ו שבט 5786", out DateTime tuBishvat));
+    Assert.AreEqual(new DateTime(2026, 2, 2), tuBishvat);
+    Assert.IsTrue(PixataHebrewDates.TryParse("1 מרחשוון 5787", out DateTime cheshvan));
+    Assert.AreEqual(new DateTime(2026, 10, 12), cheshvan);
+  }
+
+  [TestMethod]
+  public void HebrewDates_TryParse_KnowsWhichAdar() {
+    // Purim, and Purim Katan, in 5784, a leap year
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר ב 5784", out DateTime purim));
+    Assert.AreEqual(new DateTime(2024, 3, 24), purim);
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר שני 5784", out purim));
+    Assert.AreEqual(new DateTime(2024, 3, 24), purim);
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר א׳ 5784", out DateTime purimKatan));
+    Assert.AreEqual(new DateTime(2024, 2, 23), purimKatan);
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר 5784", out purimKatan));
+    Assert.AreEqual(new DateTime(2024, 2, 23), purimKatan);
+    // 5786 isn't a leap year, so they're all the one Adar
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר 5786", out DateTime purim5786));
+    Assert.AreEqual(new DateTime(2026, 3, 3), purim5786);
+    Assert.IsTrue(PixataHebrewDates.TryParse("14 אדר ב 5786", out purim5786));
+    Assert.AreEqual(new DateTime(2026, 3, 3), purim5786);
+    Assert.IsTrue(PixataHebrewDates.TryParse("1 ניסן 5784", out DateTime nissan));
+    Assert.AreEqual(new DateTime(2024, 4, 9), nissan);
+  }
+
+  [TestMethod]
+  public void HebrewDates_TryParse_RejectsWhatIsntAHebrewDate() {
+    foreach (string? text in new[] { null, "", "13/12/2026", "12 כסלו", "31 תשרי 5787", "0 תשרי 5787", "12 Kislev 5787", "12 כסלו 9999", "יב כסלו abc" }) {
+      Assert.IsFalse(PixataHebrewDates.TryParse(text, out _), text ?? "null");
+    }
+  }
+
+  [TestMethod]
   public void HebrewDates_MonthsOf_NamesTheHebrewMonthsAGregorianMonthSpans() {
     Assert.AreEqual("אלול 5786 / תשרי 5787", PixataHebrewDates.MonthsOf(2026, 9));
   }
@@ -180,7 +230,7 @@ public class PixataHebrewDatePicker_Tests {
     DateTime roshHashana = new(2026, 9, 12);
     IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p.Add(c => c.Value, roshHashana));
     Assert.AreEqual(PixataHebrewDates.Format(roshHashana), picker.Find("input").GetAttribute("value"));
-    Assert.IsTrue(picker.Find("input").HasAttribute("readonly"));
+    Assert.IsFalse(picker.Find("input").HasAttribute("readonly"));
     picker.Render(p => p.Add(c => c.InputDisplay, PixataDateInputDisplay.Gregorian));
     Assert.AreEqual("12 Sept 2026", picker.Find("input").GetAttribute("value")?.Replace("Sep ", "Sept "));
     picker.Render(p => p.Add(c => c.InputDisplay, PixataDateInputDisplay.Both));
@@ -267,7 +317,7 @@ public class PixataHebrewDatePicker_Tests {
   }
 
   [TestMethod]
-  public async Task HebrewDatePicker_ClearButtonAndDelete_ClearANullableDate() {
+  public async Task HebrewDatePicker_ClearButtonAndEmptyingTheBox_ClearANullableDate() {
     DateTime? value = new DateTime(2026, 10, 13);
     IRenderedComponent<PixataHebrewDatePicker<DateTime?>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime?>>(p => p
       .Add(c => c.Value, value)
@@ -276,8 +326,196 @@ public class PixataHebrewDatePicker_Tests {
     Assert.IsNull(value);
     picker.Render(p => p.Add(c => c.Value, new DateTime(2026, 10, 13)));
     value = new DateTime(2026, 10, 13);
+    // Delete only edits the text now, and the date goes when the empty box is left
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Delete" });
+    Assert.IsNotNull(value);
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
+    Assert.IsNull(value);
+    Assert.AreEqual("", picker.Find("input").GetAttribute("value"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_WithoutTyping_SpaceOpensAndDeleteClears() {
+    DateTime? value = new DateTime(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime?>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime?>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime? v) => value = v)
+      .Add(c => c.AllowTyping, false));
+    Assert.IsTrue(picker.Find("input").HasAttribute("readonly"));
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = " " });
+    Assert.AreEqual(1, picker.FindAll(".pixata-blazor-calendar").Count);
     await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Delete" });
     Assert.IsNull(value);
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_TypingAGregorianDate_SetsTheValueWhenTheBoxIsLeft() {
+    DateOnly value = new(2026, 10, 13);
+    object? changed = null;
+    IRenderedComponent<PixataHebrewDatePicker<DateOnly>> picker = _ctx.Render<PixataHebrewDatePicker<DateOnly>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateOnly v) => value = v)
+      .Add(c => c.OnChange, (object? v) => changed = v));
+    IElement input = picker.Find("input");
+    await input.InputAsync(new ChangeEventArgs { Value = "1/1/" });
+    await input.InputAsync(new ChangeEventArgs { Value = "1/12/2026" });
+    // Nothing changes while the user types
+    Assert.AreEqual(new DateOnly(2026, 10, 13), value);
+    await input.ChangeAsync(new ChangeEventArgs { Value = "1/12/2026" });
+    Assert.AreEqual(new DateOnly(2026, 12, 1), value);
+    Assert.AreEqual(new DateOnly(2026, 12, 1), changed);
+    Assert.AreEqual(PixataHebrewDates.Format(new(2026, 12, 1)), picker.Find("input").GetAttribute("value"));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "3 March 2027" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "3 March 2027" });
+    Assert.AreEqual(new DateOnly(2027, 3, 3), value);
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_TypingAHebrewDateAndEnter_SetsTheValue() {
+    DateTime value = new(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => value = v));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "כ״ה כסלו תשפ״ז" });
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+    Assert.AreEqual(new DateTime(2026, 12, 5), value);
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_TypingTheSameDateDifferently_PutsTheDatesTextBack() {
+    DateTime value = new(2026, 10, 13);
+    int changes = 0;
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => changes++)
+      .Add(c => c.InputDisplay, PixataDateInputDisplay.Gregorian));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "13/10/2026" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "13/10/2026" });
+    Assert.AreEqual(0, changes);
+    Assert.AreEqual("13 Oct 2026", picker.Find("input").GetAttribute("value"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_BothDates_ReadsTheOneChanged() {
+    DateTime value = new(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => value = v)
+      .Add(c => c.InputDisplay, PixataDateInputDisplay.Both));
+    string shown = picker.Find("input").GetAttribute("value")!;
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = shown.Replace("13 Oct", "20 Oct") });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = shown.Replace("13 Oct", "20 Oct") });
+    Assert.AreEqual(new DateTime(2026, 10, 20), value);
+    shown = picker.Find("input").GetAttribute("value")!;
+    (int _, int _, int day) = PixataHebrewDates.ToHebrewDate(value);
+    string changed = shown.Replace($"{day}", $"{day + 1}");
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = changed });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = changed });
+    Assert.AreEqual(new DateTime(2026, 10, 21), value);
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_TypingSomethingThatIsntADate_KeepsTheValueAndShowsInvalid() {
+    Model model = new() { Date = new DateTime(2026, 10, 13) };
+    EditContext editContext = new(model);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime?>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime?>>(p => p
+      .AddCascadingValue(editContext)
+      .Add(c => c.Value, model.Date)
+      .Add(c => c.ValueChanged, (DateTime? v) => model.Date = v)
+      .Add(c => c.ValueExpression, () => model.Date));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "31/02/2026" });
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+    Assert.AreEqual(new DateTime(2026, 10, 13), model.Date);
+    Assert.IsTrue(picker.Find(".pixata-blazor-hebrewdatepicker").ClassList.Contains("pixata-blazor-dateinput-invalid"));
+    Assert.AreEqual("true", picker.Find("input").GetAttribute("aria-invalid"));
+    CollectionAssert.AreEqual(new[] { "31/02/2026 isn't a date that can be chosen" }, editContext.GetValidationMessages(editContext.Field(nameof(Model.Date))).ToArray());
+    // The form can't be submitted
+    Assert.IsFalse(editContext.Validate());
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "28/02/2026" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "28/02/2026" });
+    Assert.AreEqual(new DateTime(2026, 2, 28), model.Date);
+    Assert.IsFalse(picker.Find(".pixata-blazor-hebrewdatepicker").ClassList.Contains("pixata-blazor-dateinput-invalid"));
+    Assert.IsFalse(editContext.GetValidationMessages().Any());
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_TypingADateThatCantBePicked_ShowsInvalid() {
+    DateTime value = new(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => value = v)
+      .Add(c => c.MinDate, new DateTime(2026, 1, 1))
+      .Add(c => c.DisabledDates, [new DateTime(2026, 10, 20)])
+      .Add(c => c.InvalidDateText, "Not {0}"));
+    foreach (string text in new[] { "31/12/2025", "20/10/2026" }) {
+      await picker.Find("input").InputAsync(new ChangeEventArgs { Value = text });
+      await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = text });
+      Assert.AreEqual(new DateTime(2026, 10, 13), value, text);
+      Assert.IsTrue(picker.Find(".pixata-blazor-hebrewdatepicker").ClassList.Contains("pixata-blazor-dateinput-invalid"), text);
+    }
+    // Picking a date from the calendar puts things right
+    picker.Find(".pixata-blazor-datepicker-button").Click();
+    Day(picker, 21).Click();
+    Assert.AreEqual(new DateTime(2026, 10, 21), value);
+    Assert.IsFalse(picker.Find(".pixata-blazor-hebrewdatepicker").ClassList.Contains("pixata-blazor-dateinput-invalid"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_EmptyingANonNullableDate_KeepsIt() {
+    DateTime value = new(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => value = v));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
+    Assert.AreEqual(new DateTime(2026, 10, 13), value);
+    Assert.AreEqual(PixataHebrewDates.Format(value), picker.Find("input").GetAttribute("value"));
+    Assert.IsFalse(picker.Find(".pixata-blazor-hebrewdatepicker").ClassList.Contains("pixata-blazor-dateinput-invalid"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_Down_OpensTheCalendarOnTheDateTyped() {
+    DateTime value = new(2026, 10, 13);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, (DateTime v) => value = v));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "5/3/2027" });
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
+    Assert.AreEqual(new DateTime(2027, 3, 5), value);
+    Assert.AreEqual("March 2027", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    Assert.IsTrue(Day(picker, 5).ClassList.Contains("pixata-blazor-calendar-selected"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_OpenOnFocus_TypingMovesTheCalendarAndDownMovesTheFocusIntoIt() {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.OpenOnFocus, true));
+    await picker.Find("input").FocusAsync(new FocusEventArgs());
+    Assert.AreEqual("October 2026", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "1/1/2027" });
+    Assert.AreEqual("January 2027", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    int focusCalls = _ctx.JSInterop.Invocations.Count(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal));
+    await picker.Find("input").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
+    Assert.AreEqual(focusCalls + 1, _ctx.JSInterop.Invocations.Count(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal)));
+    Assert.AreEqual("true", picker.Find("input").GetAttribute("aria-expanded"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_Removed_TakesItsMessageOutOfTheForm() {
+    Model model = new() { Date = new DateTime(2026, 10, 13) };
+    EditContext editContext = new(model);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime?>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime?>>(p => p
+      .AddCascadingValue(editContext)
+      .Add(c => c.Value, model.Date)
+      .Add(c => c.ValueChanged, (DateTime? v) => model.Date = v)
+      .Add(c => c.ValueExpression, () => model.Date));
+    await picker.Find("input").InputAsync(new ChangeEventArgs { Value = "nonsense" });
+    await picker.Find("input").ChangeAsync(new ChangeEventArgs { Value = "nonsense" });
+    Assert.IsTrue(editContext.GetValidationMessages().Any());
+    await _ctx.DisposeComponentsAsync();
+    Assert.IsFalse(editContext.GetValidationMessages().Any());
   }
 
   [TestMethod]
