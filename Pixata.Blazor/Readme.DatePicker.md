@@ -66,6 +66,8 @@ The date picker also has...
 | `DisabledDates` | `List<DateTime>` | Dates the user can't pick from the calendar |
 | `DayInfo` | `Func<DateTime, PixataCalendarDayInfo?>` | Shades days, gives them tooltips or puts a second line of text under them. See [shading days](#shading-days) |
 | `ShowWeekNumbers`, `ShowOtherMonthDays` | `bool` | Passed to the calendar |
+| `ShowYearDropdown` | `bool` | Shows the month's name and a list of years in the calendar's header, so the year can be changed in one step. See [the calendar's header and footer](#the-calendars-header-and-footer). Defaults to false |
+| `TodayPosition` | `PixataCalendarTodayPosition` | Where the calendar's Today button goes: `Header` (the default), `Footer` or `None`. See [the calendar's header and footer](#the-calendars-header-and-footer) |
 | `OpenOnFocus` | `bool` | Opens the calendar when the input gets the focus, as well as from the button. Defaults to false |
 | `PopupClass` | `string` | A CSS class for the popup |
 | `OnOpen`, `OnClose` | `EventCallback` | Fire when the calendar opens and closes |
@@ -290,6 +292,8 @@ It binds to a `DateTime`, `DateTime?`, `DateOnly` or `DateOnly?`, and any other 
 | `MinDate`, `MaxDate` | `DateTime` | The range that can be picked. Default to 1st January 1584 and 29th September 2238, and are kept inside the range .NET's `HebrewCalendar` covers |
 | `DisabledDates` | `List<DateTime>` | Dates that can't be picked |
 | `ShowWeekNumbers` | `bool` | Passed to the calendar |
+| `ShowYearDropdown` | `bool` | Shows the month's name and a list of years in the calendar's header, as `TelerikHebrewDatePicker` did. The years run from `MinDate` to `MaxDate`. See [the calendar's header and footer](#the-calendars-header-and-footer). Defaults to false |
+| `TodayPosition` | `PixataCalendarTodayPosition` | Where the calendar's Today button goes: `Header` (the default), `Footer` (at the bottom, as `TelerikHebrewDatePicker` had it) or `None` |
 | `OpenOnFocus` | `bool` | Opens the calendar when the text box gets the focus. See below |
 | `OpenOnRight` | `bool` | Lines the calendar up with the right-hand edge of the text box, rather than the left |
 | `ShowClearButton` | `bool` | Shows an x that clears the date. Only for nullable types. Defaults to true |
@@ -330,6 +334,7 @@ The parameters have the same names, so most pages only need the component's name
 - The enums are `PixataDateInputDisplay` and `PixataBankHolidayClashPriority`, as Pixata.Blazor's older `HebrewDatePicker` already has a `DateInputDisplay` and a `BankHolidayClashPriority` in the same namespace.
 - The calendar always shows Gregorian months, with the Gregorian date as the main one in each day, so `GregorianPrimary` can only be true, and defaults to true. Setting it to false throws a `NotSupportedException`, rather than quietly showing something else. A page that used the Telerik picker's default (false) shows Gregorian months now.
 - `ShowDiagnostics` and `AnimationType` aren't there.
+- The calendar's header has a title that goes up to a year view, with Today between the arrows. For the Telerik picker's layout, with a list of years beside the month's name and Today at the bottom, add `ShowYearDropdown="true"` and `TodayPosition="PixataCalendarTodayPosition.Footer"`.
 - It binds to `DateOnly` and `DateOnly?` as well.
 - It's styled by [the stylesheet](Readme.Styling.md), like the other date pickers, and its classes all start with `pixata-blazor-` (see [styling](#styling)).
 
@@ -352,6 +357,8 @@ The parameters have the same names, so most pages only need the component's name
 | `RangeChanged` | `EventCallback<PixataCalendarRangeChangeEventArgs>` | Fires in range mode when either end is picked. The arguments have `Start` and `End` properties, either of which can be null while the range is being picked |
 | `SelectingRangeEnd` | `bool` | In range mode, whether the next date picked is the end (true) or the start (false). It changes as dates are picked, and can be two-way bound |
 | `AllowReverse` | `bool` | In range mode, whether picking an end before the start swaps them round, rather than starting a new range. Defaults to false |
+| `ShowYearDropdown` | `bool` | In the month view, shows the month's name and a list of years in place of the title. See below. Defaults to false |
+| `TodayPosition` | `PixataCalendarTodayPosition` | Where the Today button goes: `Header` (the default, between the arrows), `Footer` (under the days) or `None`. See below |
 
 It has `FocusAsync()` and `NavigateTo(date, view)` methods.
 
@@ -364,6 +371,19 @@ To pick a range with the calendar on its own...
 The keyboard works like this: the arrow keys move by one cell or one row (going into the next view, when there is more than one, before the views move along), Page Up and Page Down by one month (or year, decade or century), Home and End go to the start and end of it, Ctrl+Up goes up a view, and Enter or Space picks the cell (or goes down a view).
 
 The first day of the week, and the day and month names, come from the current culture.
+
+### The calendar's header and footer
+
+By default, the header has a title (such as "October 2026") that goes up to a view of the year's months, then a decade of years, and Today between the previous and next arrows. Two parameters change that, and the date pickers pass them on to their calendars...
+
+```razor
+<PixataHebrewDatePicker @bind-Value="_claim.DateOfBirth" ShowYearDropdown="true" TodayPosition="PixataCalendarTodayPosition.Footer" />
+```
+
+- `ShowYearDropdown="true"` puts the month's name and a list of years in the month view's header, in place of the title, so a date of birth can be moved by a few years in one step. Choosing a year stays on the same month (on the 28th, if the day was the 29th of February), unless that month is outside `Min` and `Max`, when it goes to the nearest month allowed. The years run from `Min` to `Max` (`MinDate` and `MaxDate` in the Hebrew date picker), so set those to shorten the list. The month's name still goes up to the year view, to pick a month, and the other views have their usual title. It's only shown when `Views` is 1.
+- `TodayPosition="PixataCalendarTodayPosition.Footer"` puts Today in a footer under the days, at the end of the line (on the left in a right-to-left page), away from the arrows. `PixataCalendarTodayPosition.None` leaves it out. Today picks today, as it does in the header.
+
+The new parts have their own classes, so you can style them: see [styling](#styling).
 
 ## Styling
 
@@ -398,6 +418,16 @@ The time picker has the date picker's classes (so it looks the same), and these 
 | `pixata-blazor-timepicker-popup` | The popup (which also has `pixata-blazor-datepicker-popup`) |
 | `pixata-blazor-timepicker-list` | The list of times |
 | `pixata-blazor-timepicker-option`, `pixata-blazor-timepicker-option-selected` | A time in the list, and the one that is the value |
+
+The calendar's header and footer have these classes, when `ShowYearDropdown` and `TodayPosition` ask for them...
+
+| Class | What it is |
+| --- | --- |
+| `pixata-blazor-calendar-month-name` | The month's name, with `ShowYearDropdown`. It also has `pixata-blazor-calendar-title` |
+| `pixata-blazor-calendar-year-select` | The list of years, with `ShowYearDropdown` |
+| `pixata-blazor-calendar-nav-today` | Today in the header |
+| `pixata-blazor-calendar-footer`, `pixata-blazor-calendar-footer-today` | The footer, and Today in it, with `TodayPosition="PixataCalendarTodayPosition.Footer"` |
+| `pixata-blazor-calendar-with-footer` | Added to the calendar when it has the footer. The view loses its padding at the bottom, as the footer keeps the last row off the edge |
 
 `DayInfo` adds these to the days it's given something for...
 

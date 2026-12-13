@@ -129,6 +129,132 @@ public class PixataDatePicker_Tests {
     Assert.AreEqual("1", calendar.Find("tbody td.pixata-blazor-calendar-week-number").TextContent.Trim());
   }
 
+  [TestMethod]
+  public void Calendar_ByDefault_HasTheTitleAndTodayInTheHeader() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p.Add(c => c.Value, new DateTime(2026, 10, 13)));
+
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-year-select").Count);
+    Assert.AreEqual(1, calendar.FindAll(".pixata-blazor-calendar-header .pixata-blazor-calendar-nav-today").Count);
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-footer").Count);
+    Assert.IsFalse(calendar.Find(".pixata-blazor-calendar").ClassList.Contains("pixata-blazor-calendar-with-footer"));
+  }
+
+  [TestMethod]
+  public void Calendar_YearDropdown_ShowsTheMonthAndTheYearsFromMinToMax() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.Min, new DateTime(2020, 3, 1))
+      .Add(c => c.Max, new DateTime(2030, 6, 30))
+      .Add(c => c.ShowYearDropdown, true));
+
+    Assert.AreEqual("October", calendar.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    IElement select = calendar.Find(".pixata-blazor-calendar-year-select");
+    Assert.AreEqual("2026", select.GetAttribute("value"));
+    Assert.AreEqual("Year", select.GetAttribute("aria-label"));
+    CollectionAssert.AreEqual(Enumerable.Range(2020, 11).Select(y => y.ToString(CultureInfo.InvariantCulture)).ToList(),
+                              select.QuerySelectorAll("option").Select(o => o.GetAttribute("value")).ToList());
+    // There is no title button as well
+    Assert.AreEqual(1, calendar.FindAll(".pixata-blazor-calendar-title").Count);
+  }
+
+  [TestMethod]
+  public void Calendar_YearDropdown_ChoosingAYearStaysOnTheMonth() {
+    DateTime? shown = null;
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2024, 2, 29))
+      .Add(c => c.DateChanged, EventCallback.Factory.Create<DateTime>(this, d => shown = d))
+      .Add(c => c.ShowYearDropdown, true));
+
+    calendar.Find(".pixata-blazor-calendar-year-select").Change("2019");
+
+    Assert.AreEqual("February", calendar.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    Assert.AreEqual("2019", calendar.Find(".pixata-blazor-calendar-year-select").GetAttribute("value"));
+    // 2019 has no 29th February, so the focus goes to the 28th
+    Assert.AreEqual(new DateTime(2019, 2, 28), shown);
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-selected").Count);
+  }
+
+  [TestMethod]
+  public void Calendar_YearDropdown_KeepsInsideMinAndMax() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2026, 2, 10))
+      .Add(c => c.Min, new DateTime(2020, 6, 15))
+      .Add(c => c.ShowYearDropdown, true));
+
+    calendar.Find(".pixata-blazor-calendar-year-select").Change("2020");
+
+    // February 2020 is before Min, so it goes to the first month allowed
+    Assert.AreEqual("June", calendar.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    Assert.AreEqual("2020", calendar.Find(".pixata-blazor-calendar-year-select").GetAttribute("value"));
+  }
+
+  [TestMethod]
+  public void Calendar_YearDropdown_MonthNameGoesUpToTheYearView() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.ShowYearDropdown, true));
+
+    calendar.Find(".pixata-blazor-calendar-month-name").Click();
+
+    // The year view has the usual title, and no list
+    Assert.AreEqual("2026", calendar.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-year-select").Count);
+    calendar.FindAll("td").First(td => td.TextContent.Trim() == "Mar").Click();
+    Assert.AreEqual("March", calendar.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+  }
+
+  [TestMethod]
+  public void Calendar_YearDropdown_NotShownWithMoreThanOneView() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.Views, 2)
+      .Add(c => c.ShowYearDropdown, true));
+
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-year-select").Count);
+    Assert.AreEqual("October 2026 - November 2026", calendar.Find(".pixata-blazor-calendar-title-multi").TextContent.Trim());
+  }
+
+  [TestMethod]
+  public void Calendar_TodayInTheFooter_PicksToday() {
+    DateTime? picked = null;
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2020, 10, 13))
+      .Add(c => c.ValueChanged, EventCallback.Factory.Create<DateTime>(this, d => picked = d))
+      .Add(c => c.TodayPosition, PixataCalendarTodayPosition.Footer));
+
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-nav-today").Count);
+    Assert.IsTrue(calendar.Find(".pixata-blazor-calendar").ClassList.Contains("pixata-blazor-calendar-with-footer"));
+    // The footer comes after the days
+    Assert.AreEqual("pixata-blazor-calendar-footer", calendar.Find(".pixata-blazor-calendar").LastElementChild!.ClassName);
+    calendar.Find(".pixata-blazor-calendar-footer .pixata-blazor-calendar-footer-today").Click();
+    Assert.AreEqual(DateTime.Today, picked);
+  }
+
+  [TestMethod]
+  public void Calendar_TodayNone_HasNoTodayButton() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.TodayPosition, PixataCalendarTodayPosition.None));
+
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-nav-today, .pixata-blazor-calendar-footer-today").Count);
+    Assert.AreEqual(0, calendar.FindAll(".pixata-blazor-calendar-footer").Count);
+    // Both arrows are still there
+    Assert.AreEqual(2, calendar.FindAll(".pixata-blazor-calendar-nav button").Count);
+  }
+
+  [TestMethod]
+  public void DatePicker_YearDropdownAndTodayPosition_ArePassedToTheCalendar() {
+    IRenderedComponent<PixataDatePicker<DateTime>> picker = _ctx.Render<PixataDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, new DateTime(2026, 10, 13))
+      .Add(c => c.ShowYearDropdown, true)
+      .Add(c => c.TodayPosition, PixataCalendarTodayPosition.Footer));
+
+    picker.Find(".pixata-blazor-datepicker-button").Click();
+
+    Assert.AreEqual(1, picker.FindAll(".pixata-blazor-calendar-year-select").Count);
+    Assert.AreEqual(1, picker.FindAll(".pixata-blazor-calendar-footer-today").Count);
+  }
+
   // ---------- Date input ----------
 
   [TestMethod]

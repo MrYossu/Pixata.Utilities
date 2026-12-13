@@ -24,7 +24,9 @@
                             IncludeBankHolidays="_includeBankHolidays"
                             ClashPriority="_clashPriority"
                             OpenOnFocus="_openOnFocus"
-                            OpenOnRight="_openOnRight" />
+                            OpenOnRight="_openOnRight"
+                            ShowYearDropdown="_showYearDropdown"
+                            TodayPosition="@(_todayInFooter ? PixataCalendarTodayPosition.Footer : PixataCalendarTodayPosition.Header)" />
     <p>Value: <span id="hebrew-dp-value">@_date.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</span></p>
     <div class="pixata-hebrew-sample-options">
       <span>Text box shows</span>
@@ -41,6 +43,8 @@
       <span><PixataSwitch Id="hebrew-bank" @bind-Value="_includeBankHolidays" Size="sm" /> <label for="hebrew-bank">Bank holidays</label></span>
       <span><PixataSwitch Id="hebrew-focus" @bind-Value="_openOnFocus" Size="sm" /> <label for="hebrew-focus">Open on focus</label></span>
       <span><PixataSwitch Id="hebrew-right" @bind-Value="_openOnRight" Size="sm" /> <label for="hebrew-right">Open on the right</label></span>
+      <span><PixataSwitch Id="hebrew-years" @bind-Value="_showYearDropdown" Size="sm" /> <label for="hebrew-years">Year list in the header</label></span>
+      <span><PixataSwitch Id="hebrew-today" @bind-Value="_todayInFooter" Size="sm" /> <label for="hebrew-today">Today at the bottom</label></span>
     </div>
   </ChildContent>
 </ComponentSample>
@@ -100,6 +104,8 @@
   private bool _includeBankHolidays = true;
   private bool _openOnFocus;
   private bool _openOnRight;
+  private bool _showYearDropdown;
+  private bool _todayInFooter;
   private readonly SampleForm _form = new();
 
   private class SampleForm {

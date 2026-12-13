@@ -1376,11 +1376,60 @@ select.pixata-form-control:not([multiple]):not([size]) {
   display: flex;
 }
 
-/* The calendar has no footer, so the view has padding at the bottom, as at the sides, to keep the last row off the edge */
+/* With ShowYearDropdown, the month view's header has the month's name, then a list of years */
+.pixata-blazor-calendar-month-name {
+  padding-inline-end: .25rem;
+}
+
+.pixata-blazor-calendar-year-select {
+  margin: 0;
+  padding: .125rem 1.5rem .125rem .5rem;
+  font: inherit;
+  color: var(--pixata-datepicker-color);
+  background: var(--pixata-datepicker-bg) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='%236c757d' d='M3.6 5.6 8 10l4.4-4.4.7.7L8 11.4 2.9 6.3z'/%3e%3c/svg%3e") no-repeat right .375rem center / 12px 12px;
+  border: 1px solid var(--pixata-datepicker-border-color);
+  border-radius: var(--pixata-datepicker-border-radius);
+  appearance: none;
+  cursor: pointer;
+}
+
+[dir="rtl"] .pixata-blazor-calendar-year-select {
+  padding: .125rem .5rem .125rem 1.5rem;
+  background-position: left .375rem center;
+}
+
+.pixata-blazor-calendar-year-select:hover {
+  border-color: var(--pixata-datepicker-hover-border-color);
+}
+
+.pixata-blazor-calendar-year-select:focus-visible {
+  outline: none;
+  border-color: var(--pixata-datepicker-hover-border-color);
+  box-shadow: var(--pixata-datepicker-focus-shadow);
+}
+
+/* Unless TodayPosition is Footer, the calendar has no footer, so the view has padding at the bottom, as at the sides, to keep
+   the last row off the edge */
 .pixata-blazor-calendar-view {
   display: flex;
   justify-content: center;
   padding: 0 .25rem .25rem;
+}
+
+/* With TodayPosition="Footer", Today is under the days at the end of the line, as in Telerik's calendar, and the footer keeps
+   the last row off the edge in place of the view's padding */
+.pixata-blazor-calendar-with-footer .pixata-blazor-calendar-view {
+  padding-bottom: 0;
+}
+
+.pixata-blazor-calendar-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 .25rem .25rem;
+}
+
+.pixata-blazor-calendar-footer-today {
+  color: var(--pixata-datepicker-primary);
 }
 
 .pixata-blazor-calendar-table {

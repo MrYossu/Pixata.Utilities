@@ -27,6 +27,26 @@ public enum PixataCalendarSelectionMode {
 }
 
 /// <summary>
+/// Where a <see cref="PixataCalendar"/> shows its Today button
+/// </summary>
+public enum PixataCalendarTodayPosition {
+  /// <summary>
+  /// In the header, between the previous and next buttons. The default
+  /// </summary>
+  Header,
+
+  /// <summary>
+  /// In a footer under the days, at the end of the line (the right, unless the page is right to left)
+  /// </summary>
+  Footer,
+
+  /// <summary>
+  /// Not shown at all
+  /// </summary>
+  None
+}
+
+/// <summary>
 /// The range picked in a <see cref="PixataCalendar"/>. Either end can be null while the user is picking it
 /// </summary>
 public record PixataCalendarRangeChangeEventArgs(DateTime? Start, DateTime? End);

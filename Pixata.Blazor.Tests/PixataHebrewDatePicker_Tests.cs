@@ -220,6 +220,27 @@ public class PixataHebrewDatePicker_Tests {
   }
 
   [TestMethod]
+  public void HebrewDatePicker_YearDropdownAndTodayInTheFooter_AsTheTelerikPickerHadThem() {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, new DateTime(2026, 9, 1))
+      .Add(c => c.MinDate, new DateTime(1990, 1, 1))
+      .Add(c => c.MaxDate, new DateTime(2030, 12, 31))
+      .Add(c => c.ShowYearDropdown, true)
+      .Add(c => c.TodayPosition, PixataCalendarTodayPosition.Footer));
+    picker.Find(".pixata-blazor-datepicker-button").Click();
+    Assert.AreEqual("September", picker.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    Assert.AreEqual(41, picker.FindAll(".pixata-blazor-calendar-year-select option").Count);
+    Assert.AreEqual(1, picker.FindAll(".pixata-blazor-calendar-footer-today").Count);
+    Assert.AreEqual(0, picker.FindAll(".pixata-blazor-calendar-nav-today").Count);
+
+    picker.Find(".pixata-blazor-calendar-year-select").Change("2025");
+
+    // The Hebrew months above the calendar follow the year
+    Assert.AreEqual("אלול 5785 / תשרי 5786", picker.Find(".pixata-blazor-hebrewdatepicker-months").TextContent);
+    Assert.AreEqual("2025", picker.Find(".pixata-blazor-calendar-year-select").GetAttribute("value"));
+  }
+
+  [TestMethod]
   public void HebrewDatePicker_BankHolidays_AreShadedInTheirOwnColour() {
     IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
       .Add(c => c.Value, new DateTime(2026, 8, 1))

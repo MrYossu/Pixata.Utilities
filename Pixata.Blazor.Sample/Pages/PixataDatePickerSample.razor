@@ -24,6 +24,13 @@
 <PixataDatePicker @bind-Value="_shadedDate" DayInfo="ShadeDays" OpenOnFocus="true" Id="pixata-dp-shaded" />
 <p>Value: @_shadedDate.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</p>
 
+<h4>A list of years, and Today at the bottom</h4>
+
+<p>With <code>ShowYearDropdown="true"</code>, the calendar's header has the month's name and a list of years, so the year can be changed in one step, and <code>TodayPosition="PixataCalendarTodayPosition.Footer"</code> puts Today under the days, away from the arrows.</p>
+
+<PixataDatePicker @bind-Value="_birthday" ShowYearDropdown="true" TodayPosition="PixataCalendarTodayPosition.Footer" Id="pixata-dp-years" />
+<p>Value: @_birthday.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</p>
+
 <h4>Date and time</h4>
 
 <p>With <code>ShowTime="true"</code>, the popup has a time selector next to the calendar, and the format defaults to the culture's short date and time. This one has <code>TimeStep="15"</code>, so the minutes list goes up in quarters of an hour.</p>
@@ -58,6 +65,7 @@
   private DateTime _appointment = new(2026, 1, 31, 14, 30, 0);
   private DateTime? _nullableDate;
   private DateTime _shadedDate = new(2026, 10, 13);
+  private DateTime _birthday = new(1985, 6, 12);
   private DateTime _calendarDate = new(2026, 10, 13);
   private readonly DateTime _min = new(2000, 1, 1);
   private readonly DateTime _max = new(2030, 12, 31);
