@@ -1,26 +1,48 @@
 @namespace Pixata.Blazor.Components
+@using System.Globalization
 
-<div class="@DatePickerCss.Join("pixata-blazor-calendar", Views > 1 ? "pixata-blazor-calendar-multiview" : null, SelectionMode == PixataCalendarSelectionMode.Range ? "pixata-blazor-calendar-range" : null, SelectionMode == PixataCalendarSelectionMode.Range && RangeStart is not null && RangeEnd is not null ? "pixata-blazor-calendar-range-complete" : null, Class)" id="@Id">
+<div class="@DatePickerCss.Join("pixata-blazor-calendar", Views > 1 ? "pixata-blazor-calendar-multiview" : null, SelectionMode == PixataCalendarSelectionMode.Range ? "pixata-blazor-calendar-range" : null, SelectionMode == PixataCalendarSelectionMode.Range && RangeStart is not null && RangeEnd is not null ? "pixata-blazor-calendar-range-complete" : null, TodayPosition == PixataCalendarTodayPosition.Footer ? "pixata-blazor-calendar-with-footer" : null, Class)" id="@Id">
   <div class="pixata-blazor-calendar-header">
-    <button type="button"
-            class="pixata-blazor-button pixata-blazor-calendar-title"
-            title="@(_view == TopView ? null : TitleTooltip)"
-            disabled="@(_view == TopView)"
-            @onclick="GoUp">
-      @if (Views > 1) {
-        @* The single title is shown instead when there is only room for one view, as on a phone *@
-        <span class="pixata-blazor-calendar-title-multi">@Title</span>
-        <span class="pixata-blazor-calendar-title-single">@PeriodTitle(_anchor)</span>
-      } else {
-        @Title
-      }
-    </button>
+    @if (YearDropdownShown) {
+      @* The month name still goes up to the year view, to pick a month, and the year is picked from the list beside it *@
+      <button type="button"
+              class="pixata-blazor-button pixata-blazor-calendar-title pixata-blazor-calendar-month-name"
+              title="@(_view == TopView ? null : TitleTooltip)"
+              disabled="@(_view == TopView)"
+              @onclick="GoUp">
+        @Info.GetMonthName(_anchor.Month)
+      </button>
+      <select class="pixata-blazor-calendar-year-select"
+              aria-label="Year"
+              value="@_anchor.Year.ToString(CultureInfo.InvariantCulture)"
+              @onchange="ChangeYear">
+        @for (int year = Min.Year; year <= Max.Year; year++) {
+          <option value="@year.ToString(CultureInfo.InvariantCulture)">@year.ToString(CultureInfo.CurrentCulture)</option>
+        }
+      </select>
+    } else {
+      <button type="button"
+              class="pixata-blazor-button pixata-blazor-calendar-title"
+              title="@(_view == TopView ? null : TitleTooltip)"
+              disabled="@(_view == TopView)"
+              @onclick="GoUp">
+        @if (Views > 1) {
+          @* The single title is shown instead when there is only room for one view, as on a phone *@
+          <span class="pixata-blazor-calendar-title-multi">@Title</span>
+          <span class="pixata-blazor-calendar-title-single">@PeriodTitle(_anchor)</span>
+        } else {
+          @Title
+        }
+      </button>
+    }
     <span class="pixata-blazor-calendar-spacer"></span>
     <span class="pixata-blazor-calendar-nav">
       <button type="button" tabindex="-1" class="pixata-blazor-button pixata-blazor-button-icon pixata-blazor-calendar-nav-prev" title="Go to the previous period" aria-label="Go to the previous period" disabled="@(!CanGoBack)" @onclick="() => Navigate(-1)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.4 3.6 6 8l4.4 4.4-.7.7L4.6 8l5.1-5.1z" /></svg>
       </button>
-      <button type="button" tabindex="-1" class="pixata-blazor-button pixata-blazor-calendar-nav-today" disabled="@(!TodayAvailable)" @onclick="GoToToday">Today</button>
+      @if (TodayPosition == PixataCalendarTodayPosition.Header) {
+        <button type="button" tabindex="-1" class="pixata-blazor-button pixata-blazor-calendar-nav-today" disabled="@(!TodayAvailable)" @onclick="GoToToday">Today</button>
+      }
       <button type="button" tabindex="-1" class="pixata-blazor-button pixata-blazor-button-icon pixata-blazor-calendar-nav-next" title="Go to the next period" aria-label="Go to the next period" disabled="@(!CanGoForward)" @onclick="() => Navigate(1)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 12.4 10 8 5.6 3.6l.7-.7L11.4 8l-5.1 5.1z" /></svg>
       </button>
@@ -80,6 +102,11 @@
       </div>
     }
   </div>
+  @if (TodayPosition == PixataCalendarTodayPosition.Footer) {
+    <div class="pixata-blazor-calendar-footer">
+      <button type="button" tabindex="-1" class="pixata-blazor-button pixata-blazor-calendar-footer-today" disabled="@(!TodayAvailable)" @onclick="GoToToday">Today</button>
+    </div>
+  }
 </div>
 
 @code {

@@ -135,6 +135,21 @@ public partial class PixataHebrewDatePicker<TValue> {
   public bool ShowWeekNumbers { get; set; }
 
   /// <summary>
+  /// Shows the month's name and a list of years in the calendar's header, in place of the title, as
+  /// <c>TelerikHebrewDatePicker</c> did, so the year can be changed in one step. The years run from <see cref="MinDate"/> to
+  /// <see cref="MaxDate"/>. See <see cref="PixataCalendar.ShowYearDropdown"/>. Defaults to false
+  /// </summary>
+  [Parameter]
+  public bool ShowYearDropdown { get; set; }
+
+  /// <summary>
+  /// Where the calendar's Today button goes: in the header (the default), in a footer under the days, as
+  /// <c>TelerikHebrewDatePicker</c> had it, or nowhere
+  /// </summary>
+  [Parameter]
+  public PixataCalendarTodayPosition TodayPosition { get; set; } = PixataCalendarTodayPosition.Header;
+
+  /// <summary>
   /// When true, the date can be seen but not changed
   /// </summary>
   [Parameter]

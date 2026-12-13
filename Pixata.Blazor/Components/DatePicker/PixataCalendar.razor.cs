@@ -147,6 +147,22 @@ public partial class PixataCalendar : IAsyncDisposable {
   [Parameter]
   public bool ShowOtherMonthDays { get; set; } = true;
 
+  /// <summary>
+  /// In the month view, shows the month's name and a list of years in the header, in place of the title, so the year can be
+  /// changed in one step, as in the header of Pixata.Blazor.TelerikComponents' <c>TelerikHebrewDatePicker</c>. Choosing a
+  /// year stays on the same month. The years run from <see cref="Min"/> to <see cref="Max"/>, and the month's name still goes
+  /// up to the year view. Only used when <see cref="Views"/> is 1. Defaults to false
+  /// </summary>
+  [Parameter]
+  public bool ShowYearDropdown { get; set; }
+
+  /// <summary>
+  /// Where the Today button goes: in the header between the previous and next buttons (the default), in a footer under the
+  /// days, or nowhere
+  /// </summary>
+  [Parameter]
+  public PixataCalendarTodayPosition TodayPosition { get; set; } = PixataCalendarTodayPosition.Header;
+
   [Parameter]
   public string? Class { get; set; }
 
@@ -280,6 +296,9 @@ public partial class PixataCalendar : IAsyncDisposable {
     PixataCalendarView.Decade => $"{DecadeStart(date.Year)} - {DecadeStart(date.Year) + 9}",
     _ => $"{CenturyStart(date.Year)} - {CenturyStart(date.Year) + 90}"
   };
+
+  private bool YearDropdownShown =>
+    ShowYearDropdown && _view == PixataCalendarView.Month && Views == 1;
 
   private string TitleTooltip => _view switch {
     PixataCalendarView.Month => "Choose a month",
@@ -423,6 +442,18 @@ public partial class PixataCalendar : IAsyncDisposable {
       _anchor = PeriodStart(_focused);
       await ViewChanged.InvokeAsync(_view);
     }
+  }
+
+  // The year list keeps the month and day, unless the month is outside Min and Max in that year, when it goes to the
+  // nearest date allowed
+  private async Task ChangeYear(ChangeEventArgs e) {
+    if (!int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int year) || year < 1 || year > 9999) {
+      return;
+    }
+    int month = _anchor.Month;
+    DateTime date = Clamp(new(year, month, Math.Min(_focused.Day, DateTime.DaysInMonth(year, month))));
+    _anchor = PeriodStart(date);
+    await SetFocused(date);
   }
 
   // The previous and next buttons, and Page Up and Down, move all the views along by one period
