@@ -11040,3 +11040,270 @@ input.pixata-blazor-checkbox.pixata-blazor-checkbox-indeterminate:checked {
 }
 
 /* ========== end of PixataColorPicker ========== */
+
+/* ========== PixataCarousel ========== */
+
+/*
+  pixata-blazor-carousel is the outer element, with -light or -dark for the colour of its controls. Inside it are the pause
+  button (pixata-blazor-carousel-pause), the arrows (pixata-blazor-carousel-arrow, with -prev and -next), the viewport
+  (pixata-blazor-carousel-viewport), which holds the item being shown (pixata-blazor-carousel-item-active) and the one sliding
+  out (pixata-blazor-carousel-item-leaving, which is hidden once it has, and stays until the next move), and the pager (pixata-blazor-carousel-pager), whose dots are
+  pixata-blazor-carousel-pager-item buttons, with pixata-blazor-active on the current one. The buttons all have
+  pixata-blazor-carousel-control. The items slide with the -enter-next, -enter-previous, -leave-next and -leave-previous
+  classes, the other way round in a right-to-left page
+*/
+:root {
+  --pixata-blazor-carousel-bg: transparent;
+  --pixata-blazor-carousel-border-radius: var(--pixata-blazor-border-radius);
+  --pixata-blazor-carousel-duration: .4s;
+  --pixata-blazor-carousel-easing: ease-in-out;
+  --pixata-blazor-carousel-control-size: var(--pixata-blazor-touch-target);
+  --pixata-blazor-carousel-control-offset: .5rem;
+  --pixata-blazor-carousel-dot-size: .625rem;
+  --pixata-blazor-carousel-light-color: #212529;
+  --pixata-blazor-carousel-light-bg: rgba(255, 255, 255, .7);
+  --pixata-blazor-carousel-light-hover-bg: rgba(255, 255, 255, .95);
+  --pixata-blazor-carousel-light-dot: rgba(255, 255, 255, .5);
+  --pixata-blazor-carousel-light-dot-active: #fff;
+  --pixata-blazor-carousel-light-dot-ring: rgba(0, 0, 0, .35);
+  --pixata-blazor-carousel-dark-color: #fff;
+  --pixata-blazor-carousel-dark-bg: rgba(0, 0, 0, .45);
+  --pixata-blazor-carousel-dark-hover-bg: rgba(0, 0, 0, .7);
+  --pixata-blazor-carousel-dark-dot: rgba(0, 0, 0, .3);
+  --pixata-blazor-carousel-dark-dot-active: rgba(0, 0, 0, .8);
+  --pixata-blazor-carousel-dark-dot-ring: rgba(255, 255, 255, .5);
+}
+
+.pixata-blazor-carousel {
+  /* 1 in a left-to-right page and -1 in a right-to-left one, so the next item comes in from the end of the line */
+  --pixata-blazor-carousel-sign: 1;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--pixata-blazor-carousel-border-radius);
+  background: var(--pixata-blazor-carousel-bg);
+  color: var(--pixata-blazor-text-color);
+  font-family: var(--pixata-blazor-font-family);
+  font-size: var(--pixata-blazor-font-size);
+}
+
+.pixata-blazor-carousel:dir(rtl) {
+  --pixata-blazor-carousel-sign: -1;
+}
+
+.pixata-blazor-carousel-light {
+  --pixata-blazor-carousel-control-color: var(--pixata-blazor-carousel-light-color);
+  --pixata-blazor-carousel-control-bg: var(--pixata-blazor-carousel-light-bg);
+  --pixata-blazor-carousel-control-hover-bg: var(--pixata-blazor-carousel-light-hover-bg);
+  --pixata-blazor-carousel-control-dot: var(--pixata-blazor-carousel-light-dot);
+  --pixata-blazor-carousel-control-dot-active: var(--pixata-blazor-carousel-light-dot-active);
+  --pixata-blazor-carousel-control-dot-ring: var(--pixata-blazor-carousel-light-dot-ring);
+}
+
+.pixata-blazor-carousel-dark {
+  --pixata-blazor-carousel-control-color: var(--pixata-blazor-carousel-dark-color);
+  --pixata-blazor-carousel-control-bg: var(--pixata-blazor-carousel-dark-bg);
+  --pixata-blazor-carousel-control-hover-bg: var(--pixata-blazor-carousel-dark-hover-bg);
+  --pixata-blazor-carousel-control-dot: var(--pixata-blazor-carousel-dark-dot);
+  --pixata-blazor-carousel-control-dot-active: var(--pixata-blazor-carousel-dark-dot-active);
+  --pixata-blazor-carousel-control-dot-ring: var(--pixata-blazor-carousel-dark-dot-ring);
+}
+
+/* Sideways swipes are left to the carousel, and up and down ones still scroll the page */
+.pixata-blazor-carousel-viewport {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.pixata-blazor-carousel-item {
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.pixata-blazor-carousel-item-active {
+  position: relative;
+}
+
+.pixata-blazor-carousel-item-leaving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A picture on its own fills the item */
+.pixata-blazor-carousel-item > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pixata-blazor-carousel-enter-next {
+  animation: pixata-blazor-carousel-enter-next var(--pixata-blazor-carousel-duration) var(--pixata-blazor-carousel-easing) both;
+}
+
+.pixata-blazor-carousel-enter-previous {
+  animation: pixata-blazor-carousel-enter-previous var(--pixata-blazor-carousel-duration) var(--pixata-blazor-carousel-easing) both;
+}
+
+.pixata-blazor-carousel-leave-next {
+  animation: pixata-blazor-carousel-leave-next var(--pixata-blazor-carousel-duration) var(--pixata-blazor-carousel-easing) forwards;
+}
+
+.pixata-blazor-carousel-leave-previous {
+  animation: pixata-blazor-carousel-leave-previous var(--pixata-blazor-carousel-duration) var(--pixata-blazor-carousel-easing) forwards;
+}
+
+@keyframes pixata-blazor-carousel-enter-next {
+  from {
+    transform: translateX(calc(100% * var(--pixata-blazor-carousel-sign)));
+  }
+}
+
+@keyframes pixata-blazor-carousel-enter-previous {
+  from {
+    transform: translateX(calc(-100% * var(--pixata-blazor-carousel-sign)));
+  }
+}
+
+@keyframes pixata-blazor-carousel-leave-next {
+  to {
+    visibility: hidden;
+    transform: translateX(calc(-100% * var(--pixata-blazor-carousel-sign)));
+  }
+}
+
+@keyframes pixata-blazor-carousel-leave-previous {
+  to {
+    visibility: hidden;
+    transform: translateX(calc(100% * var(--pixata-blazor-carousel-sign)));
+  }
+}
+
+/* The buttons */
+.pixata-blazor-carousel-control {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--pixata-blazor-carousel-control-color);
+  background: var(--pixata-blazor-carousel-control-bg);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--pixata-blazor-transition), opacity var(--pixata-blazor-transition);
+}
+
+.pixata-blazor-carousel-control:hover:not(:disabled) {
+  background: var(--pixata-blazor-carousel-control-hover-bg);
+}
+
+.pixata-blazor-carousel-control:focus-visible {
+  outline: 2px solid var(--pixata-blazor-carousel-control-color);
+  outline-offset: 1px;
+}
+
+.pixata-blazor-carousel-control:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.pixata-blazor-carousel-arrow,
+.pixata-blazor-carousel-pause {
+  position: absolute;
+  z-index: 1;
+  width: var(--pixata-blazor-carousel-control-size);
+  height: var(--pixata-blazor-carousel-control-size);
+  border-radius: 50%;
+}
+
+.pixata-blazor-carousel-arrow {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pixata-blazor-carousel-prev {
+  inset-inline-start: var(--pixata-blazor-carousel-control-offset);
+}
+
+.pixata-blazor-carousel-next {
+  inset-inline-end: var(--pixata-blazor-carousel-control-offset);
+}
+
+.pixata-blazor-carousel-arrow .pixata-blazor-icon:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.pixata-blazor-carousel-pause {
+  bottom: var(--pixata-blazor-carousel-control-offset);
+  inset-inline-start: var(--pixata-blazor-carousel-control-offset);
+}
+
+/* The pager's dots, kept clear of the pause button */
+.pixata-blazor-carousel-pager {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: var(--pixata-blazor-carousel-control-offset);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--pixata-blazor-carousel-control-size);
+  padding-inline: calc(var(--pixata-blazor-carousel-control-size) + var(--pixata-blazor-carousel-control-offset) * 2);
+  pointer-events: none;
+}
+
+.pixata-blazor-carousel-pager-item.pixata-blazor-carousel-control {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.pixata-blazor-carousel-pager-item::before {
+  content: "";
+  width: var(--pixata-blazor-carousel-dot-size);
+  height: var(--pixata-blazor-carousel-dot-size);
+  border-radius: 50%;
+  background: var(--pixata-blazor-carousel-control-dot);
+  box-shadow: 0 0 0 1px var(--pixata-blazor-carousel-control-dot-ring);
+  transition: background-color var(--pixata-blazor-transition), transform var(--pixata-blazor-transition);
+}
+
+.pixata-blazor-carousel-pager-item.pixata-blazor-carousel-control:hover {
+  background: transparent;
+}
+
+.pixata-blazor-carousel-pager-item:hover::before,
+.pixata-blazor-carousel-pager-item.pixata-blazor-active::before {
+  background: var(--pixata-blazor-carousel-control-dot-active);
+}
+
+.pixata-blazor-carousel-pager-item.pixata-blazor-active::before {
+  transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixata-blazor-carousel-item {
+    animation: none !important;
+  }
+
+  .pixata-blazor-carousel-item-leaving {
+    display: none;
+  }
+
+  .pixata-blazor-carousel-control,
+  .pixata-blazor-carousel-pager-item::before {
+    transition: none;
+  }
+}
+
+/* ========== end of PixataCarousel ========== */

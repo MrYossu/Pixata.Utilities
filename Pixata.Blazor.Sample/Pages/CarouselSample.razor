@@ -1,0 +1,133 @@
+@page "/CarouselSample"
+
+<SitePageTitle>Carousel</SitePageTitle>
+
+<h3>Carousel</h3>
+
+<p><code>PixataCarousel</code> shows a set of items one at a time, such as pictures or announcements. Move between them with the arrows, the dots, a swipe on a touch screen, or the arrow keys once you've tabbed to one of the buttons. By default it moves on by itself every five seconds, and stops while the pointer is over it, while the keyboard is in it, or when you click the pause button. See <a href="https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.Carousel.md">the documentation</a>.</p>
+
+<ComponentSample Title="Pictures">
+  <Description>
+    <p>A <code>Template</code> that shows a picture and a caption, with a fixed <code>Height</code>. A picture on its own fills the item; this one is wrapped with its caption, so the page's CSS does that. The page is bound with <code>@@bind-Page</code>.</p>
+  </Description>
+  <ChildContent>
+    <PixataCarousel Data="_scenes" Height="300px" @bind-Page="_scenePage" AriaLabel="Scenes">
+      <Template>
+        <figure class="carousel-scene">
+          <img src="@context.Picture" alt="@context.Title" draggable="false" />
+          <figcaption>@context.Title</figcaption>
+        </figure>
+      </Template>
+    </PixataCarousel>
+    <p class="mt-2">Page: <strong>@_scenePage</strong> of @_scenes.Length</p>
+  </ChildContent>
+</ComponentSample>
+
+<ComponentSample Title="Announcements">
+  <Description>
+    <p>Items with text, a dark <code>ThemeColor</code> for the controls, as the items are light, and no fixed height, so the carousel is as tall as the item being shown. Try the switches to change it.</p>
+  </Description>
+  <ChildContent>
+    <div class="carousel-options">
+      <label><PixataSwitch @bind-Value="_arrows" /> Arrows</label>
+      <label><PixataSwitch @bind-Value="_pageable" /> Pageable</label>
+      <label><PixataSwitch @bind-Value="_loopPages" /> LoopPages</label>
+      <label><PixataSwitch @bind-Value="_automatic" /> AutomaticPageChange</label>
+      <label><PixataSwitch @bind-Value="_showPauseButton" /> ShowPauseButton</label>
+    </div>
+    <PixataCarousel Data="_announcements"
+                    ThemeColor="@PixataThemeConstants.Carousel.ThemeColor.Dark"
+                    Arrows="_arrows"
+                    Pageable="_pageable"
+                    LoopPages="_loopPages"
+                    AutomaticPageChange="_automatic"
+                    AutomaticPageChangeInterval="3000"
+                    ShowPauseButton="_showPauseButton"
+                    AriaLabel="Announcements">
+      <Template>
+        <div class="carousel-announcement" style="background: @context.Background;">
+          <i class="@context.Icon fa-2x"></i>
+          <h4>@context.Title</h4>
+          <p>@context.Text</p>
+        </div>
+      </Template>
+    </PixataCarousel>
+  </ChildContent>
+</ComponentSample>
+
+<ComponentSample Title="Moving it from code">
+  <Description>
+    <p>With a <code>@@ref</code>, the page can call <code>Previous()</code>, <code>Next()</code>, <code>Pause()</code> and <code>Play()</code>. This one has no arrows or pause button of its own, and a <code>Width</code>.</p>
+  </Description>
+  <ChildContent>
+    <PixataCarousel @ref="_coded" Data="_scenes" Width="400px" Height="200px" Arrows="false" ShowPauseButton="false" AriaLabel="Scenes moved from code">
+      <Template>
+        <img src="@context.Picture" alt="@context.Title" draggable="false" />
+      </Template>
+    </PixataCarousel>
+    <div class="mt-2 carousel-buttons">
+      <PixataButton OnClick="@(() => _coded.Previous())">Previous</PixataButton>
+      <PixataButton OnClick="@(() => _coded.Next())">Next</PixataButton>
+      <PixataButton OnClick="@(() => _coded.Pause())">Pause</PixataButton>
+      <PixataButton OnClick="@(() => _coded.Play())">Play</PixataButton>
+    </div>
+  </ChildContent>
+</ComponentSample>
+
+<ComponentSample Title="Right to left">
+  <Description>
+    <p>Inside an element with <code>dir="rtl"</code>, the next item comes in from the left, the arrows swap sides, and swipes and the arrow keys go the other way. The button labels are translated with the <code>...Label</code> parameters.</p>
+  </Description>
+  <ChildContent>
+    <div dir="rtl">
+      <PixataCarousel Data="_hebrew"
+                      Height="160px"
+                      AutomaticPageChange="false"
+                      PreviousButtonLabel="הקודם"
+                      NextButtonLabel="הבא"
+                      PageButtonLabel="עמוד {0}"
+                      SlideLabel="{0} מתוך {1}"
+                      AriaLabel="דוגמה">
+        <Template>
+          <div class="carousel-hebrew" style="background: @context.Background;">@context.Text</div>
+        </Template>
+      </PixataCarousel>
+    </div>
+  </ChildContent>
+</ComponentSample>
+
+@code {
+  private record Scene(string Title, string Picture);
+
+  private record Announcement(string Title, string Text, string Icon, string Background);
+
+  private record HebrewItem(string Text, string Background);
+
+  private readonly Scene[] _scenes = [
+    new("Dawn", Picture("#f6d1a8", "#fbe9d0", "#fff4c2", "#9a8fb5", "#6d6a8c")),
+    new("Midday", Picture("#4a90d9", "#bfe0f7", "#fff7a8", "#6f9f6a", "#3f7a45")),
+    new("Sunset", Picture("#e2603a", "#f7b267", "#ffe08a", "#7a3b4f", "#4a2238")),
+    new("Night", Picture("#0b1d3a", "#28426e", "#f2f2e6", "#1d2b45", "#0f1a2c"))
+  ];
+
+  private readonly Announcement[] _announcements = [
+    new("New version", "Pixata.Blazor now has a carousel, for pictures, announcements and anything else you want to show one at a time.", "fas fa-gift", "#e8f1fb"),
+    new("Keyboard and screen readers", "Tab to the buttons and use the arrow keys, Home and End. The items are labelled, and new ones are only announced when it isn't moving by itself.", "far fa-keyboard", "#eaf6ec"),
+    new("Swipe", "On a touch screen, swipe sideways to move between the items. Swiping up and down still scrolls the page.", "fas fa-hand-pointer", "#fdf3e1"),
+    new("Pause", "It stops while the pointer is over it or the keyboard is in it, and the pause button stops it until you start it again.", "far fa-pause-circle", "#f6eaf6")
+  ];
+
+  private readonly HebrewItem[] _hebrew = [
+    new("ראשון", "#e8f1fb"),
+    new("שני", "#eaf6ec"),
+    new("שלישי", "#fdf3e1")
+  ];
+
+  private int _scenePage = 1;
+  private bool _arrows = true;
+  private bool _pageable = true;
+  private bool _loopPages = true;
+  private bool _automatic = true;
+  private bool _showPauseButton = true;
+  private PixataCarousel<Scene> _coded = null!;
+}
