@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="bunit" Version="2.11.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.22" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.7.2" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />
     <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
@@ -18,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Pixata.AspNetCore\Pixata.AspNetCore.csproj" />
     <ProjectReference Include="..\Pixata.Blazor\Pixata.Blazor.csproj" />
     <ProjectReference Include="..\Pixata.Blazor.Grid.Excel\Pixata.Blazor.Grid.Excel.csproj" />
     <ProjectReference Include="..\Pixata.Blazor.PdfViewer\Pixata.Blazor.PdfViewer.csproj" />

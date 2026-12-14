@@ -54,23 +54,64 @@ public class AuditService : AuditServiceInterface {
       : ids;
   }
 
-  public async Task<List<Audit>> GetAuditsByEntityTypes(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) {
+  /// <summary>
+  /// Takes a block of the IDs of the entities of the given type that have been audited, along with how many there are. The IDs are stored
+  /// as text, so they are sorted by length and then by text, which puts whole numbers in numerical order (1, 2, 10 rather than 1, 10, 2),
+  /// and IDs that are all the same length (such as GUIDs) in text order. The search ignores case
+  /// </summary>
+  public async Task<AuditPage<string>> GetDistinctEntityIds(string entityType, string? search, int skip, int take) =>
+    await Read(async context => {
+      IQueryable<string> ids = context.Set<Audit>()
+        .Where(a => a.EntityType == entityType)
+        .Select(a => a.EntityId);
+      if (!string.IsNullOrWhiteSpace(search)) {
+        string lowerSearch = search.Trim().ToLower();
+        ids = ids.Where(id => id.ToLower().Contains(lowerSearch));
+      }
+      ids = ids.Distinct();
+      int total = await ids.CountAsync();
+      List<string> items = await ids
+        .OrderBy(id => id.Length)
+        .ThenBy(id => id)
+        .Skip(Math.Max(0, skip))
+        .Take(Math.Max(0, take))
+        .ToListAsync();
+      return new AuditPage<string> { Items = items, TotalCount = total };
+    });
+
+  public async Task<List<Audit>> GetAuditsByEntityTypes(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) =>
+    await Read(context => FilterAudits(context, entityTypes, fromDate, toDate, user).ToListAsync());
+
+  /// <summary>
+  /// Takes a block of the audit entries for the given types, newest first, along with how many there are
+  /// </summary>
+  public async Task<AuditPage<Audit>> GetAuditsByEntityTypes(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user, int skip, int take) =>
+    await Read(async context => {
+      IQueryable<Audit> query = FilterAudits(context, entityTypes, fromDate, toDate, user);
+      int total = await query.CountAsync();
+      List<Audit> items = await query
+        .Skip(Math.Max(0, skip))
+        .Take(Math.Max(0, take))
+        .ToListAsync();
+      return new AuditPage<Audit> { Items = items, TotalCount = total };
+    });
+
+  // The Id breaks ties, so that entries saved at the same moment don't move between blocks
+  private static IQueryable<Audit> FilterAudits(DbContext context, IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) {
     List<string> types = entityTypes.ToList();
     fromDate = AsUtc(fromDate);
     toDate = AsUtc(toDate);
-    return await Read(context => {
-      IQueryable<Audit> query = context.Set<Audit>().AsNoTracking().Where(a => types.Contains(a.EntityType));
-      if (fromDate.HasValue) {
-        query = query.Where(a => a.ChangedAt >= fromDate.Value);
-      }
-      if (toDate.HasValue) {
-        query = query.Where(a => a.ChangedAt <= toDate.Value);
-      }
-      if (!string.IsNullOrWhiteSpace(user)) {
-        query = query.Where(a => a.ChangedBy == user);
-      }
-      return query.OrderByDescending(a => a.ChangedAt).ToListAsync();
-    });
+    IQueryable<Audit> query = context.Set<Audit>().AsNoTracking().Where(a => types.Contains(a.EntityType));
+    if (fromDate.HasValue) {
+      query = query.Where(a => a.ChangedAt >= fromDate.Value);
+    }
+    if (toDate.HasValue) {
+      query = query.Where(a => a.ChangedAt <= toDate.Value);
+    }
+    if (!string.IsNullOrWhiteSpace(user)) {
+      query = query.Where(a => a.ChangedBy == user);
+    }
+    return query.OrderByDescending(a => a.ChangedAt).ThenByDescending(a => a.Id);
   }
 
   // The audit times are stored in UTC, so a filter date that doesn't say what it is (eg one from a date input, or a query

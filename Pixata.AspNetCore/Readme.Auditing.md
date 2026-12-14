@@ -213,7 +213,7 @@ builder.Services.AddAuditViewerHttpService(builder.HostEnvironment.BaseAddress +
 
 ...where the route matches the one you used in the server project.
 
-`MapAuditApi()` maps the endpoints the viewer calls: `entity-types`, `entity-ids`, `history` and (as of v2.5.0) `all-entries`, which the viewer's "All" view uses. Before v2.5.0, that view got a 404 in WASM and mixed-mode apps.
+`MapAuditApi()` maps the endpoints the viewer calls: `entity-types`, `history`, and (as of v2.6.0) `entity-ids-page` and `all-entries-page`, which give the viewer its lists a block at a time as the user scrolls. Pixata.Blazor v5.48.0 or later needs Pixata.AspNetCore v2.6.0 or later. The `entity-ids` and `all-entries` endpoints, which return the whole list, are still mapped for older viewers.
 
 ## Retention policy
 

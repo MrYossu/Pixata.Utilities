@@ -44,6 +44,26 @@ public static class AuditApiEndpoints {
       AuditViewerServiceInterface service) =>
       Results.Ok(await service.GetAllAuditEntries(entityType, fromDate, toDate, user)));
 
+    // The blocks of IDs and entries the viewer loads as the user scrolls (from Pixata.Blazor v5.48.0). The endpoints above
+    // are kept for older viewers
+    group.MapGet("entity-ids-page", async (
+      string entityType,
+      string? search,
+      int skip,
+      int take,
+      AuditViewerServiceInterface service) =>
+      Results.Ok(await service.GetDistinctEntityIds(entityType, search, skip, take)));
+
+    group.MapGet("all-entries-page", async (
+      [FromQuery] string[] entityType,
+      DateTime? fromDate,
+      DateTime? toDate,
+      string? user,
+      int skip,
+      int take,
+      AuditViewerServiceInterface service) =>
+      Results.Ok(await service.GetAllAuditEntries(entityType, fromDate, toDate, user, skip, take)));
+
     return group;
   }
 }

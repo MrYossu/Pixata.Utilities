@@ -123,6 +123,8 @@
   --pixata-audit-new-value-color: #2e7d32;
   /* The text of the "View history" links, which look like buttons */
   --pixata-audit-view-button-color: var(--pixata-primary-color);
+  /* The most the lists of entries and entities take up before they scroll */
+  --pixata-audit-list-height: 70vh;
   /* The cross drawn by pixata-btn-close. By default it's the colour of the text around it, so it shows on a dark background too */
   --pixata-close-button-color: currentColor;
   /* Notifications. By default the toast follows the components' surface and text colours. The icon's background shows the type */
@@ -3200,25 +3202,35 @@ select.pixata-form-control:not([multiple]):not([size]) {
   border-radius: var(--pixata-border-radius);
 }
 
-.pixata-blazor-audit-pagination {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+/* The lists are virtualised: only the rows in view are loaded, as the user scrolls this box. The header stays at the top */
+.pixata-blazor-audit-scroll {
+  max-height: var(--pixata-audit-list-height);
+  overflow-y: auto;
+  margin-bottom: 1rem;
 }
 
-.pixata-blazor-audit-pagination button {
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--pixata-border-color);
-  background: var(--pixata-card-bg);
-  color: var(--pixata-color);
-  border-radius: var(--pixata-border-radius);
-  cursor: pointer;
+.pixata-blazor-audit-scroll .pixata-blazor-audit-entity-table {
+  margin-bottom: 0;
 }
 
-.pixata-blazor-audit-pagination button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.pixata-blazor-audit-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.pixata-blazor-audit-scroll-empty {
+  display: none;
+}
+
+.pixata-blazor-audit-count {
+  margin-bottom: 0.5rem;
+  color: var(--pixata-muted-color);
+  font-size: 0.85rem;
+}
+
+.pixata-blazor-audit-placeholder-row td {
+  color: var(--pixata-muted-color);
 }
 
 .pixata-blazor-audit-loading-state {

@@ -55,7 +55,7 @@ builder.Services.AddAuditViewerHttpService(builder.HostEnvironment.BaseAddress +
 
 ...where the route matches the one you used in the server project.
 
->Before v5.45.0, `AddAuditViewerHttpService()` gave the viewer the app's plain `HttpClient` rather than the one pointed at the route, so every call failed ("Couldn't load the entity types"). The viewer's "All" view also needs Pixata.AspNetCore v2.5.0 or later, as `MapAuditApi()` didn't map the `all-entries` endpoint it calls before that.
+>Before v5.45.0, `AddAuditViewerHttpService()` gave the viewer the app's plain `HttpClient` rather than the one pointed at the route, so every call failed ("Couldn't load the entity types"). From v5.48.0, the viewer needs Pixata.AspNetCore v2.6.0 or later, as it loads its lists from the `entity-ids-page` and `all-entries-page` endpoints, which `MapAuditApi()` didn't map before that.
 
 ## Using the audit viewer
 
@@ -70,6 +70,8 @@ When you navigate to a page containing this component, you will see a dropdown c
 ![Audit viewer list](Icon/01AuditViewer.png)
 
 The filters at the top allow you to narrow down the results.
+
+The list only loads the entries you can see (and a few either side), and loads more as you scroll, so it opens quickly however big the audit table is. The filtering, counting and searching are done by the database. The list scrolls inside a box, whose height is set by `--pixata-audit-list-height` (see [styling](#styling)), and shows how many entries there are above it. Before v5.48.0, the viewer loaded the whole audit table when it opened, and showed it a page at a time.
 
 The dropdown allows you to select multiple entities...
 
@@ -137,7 +139,7 @@ The entity IDs are listed in numerical order (1, 2, 10 rather than 1, 10, 2) whe
 
 ## Styling
 
-The viewer's styles are in pixata.css (see [Styling](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.Styling.md)), and its colours come from the same variables as the rest of the components, so it picks up your theme. For example, the buttons use `--pixata-primary`, the borders `--pixata-border-color` and `--pixata-card-border-color`, the panels and table headers `--pixata-light`, and the corners `--pixata-border-radius`. Four variables are specific to the viewer...
+The viewer's styles are in pixata.css (see [Styling](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.Styling.md)), and its colours come from the same variables as the rest of the components, so it picks up your theme. For example, the buttons use `--pixata-primary`, the borders `--pixata-border-color` and `--pixata-card-border-color`, the panels and table headers `--pixata-light`, and the corners `--pixata-border-radius`. These variables are specific to the viewer...
 
 | Variable | Default | What it colours |
 | --- | --- | --- |
@@ -145,6 +147,7 @@ The viewer's styles are in pixata.css (see [Styling](https://github.com/MrYossu/
 | `--pixata-audit-old-value-color` | `#c62828` | A changed property's old value |
 | `--pixata-audit-new-value-color` | `#2e7d32` | A changed property's new value |
 | `--pixata-audit-view-button-color` | `--pixata-primary-color` | The text of the "View history" links, which look like buttons (added in v5.45.0) |
+| `--pixata-audit-list-height` | `70vh` | Not a colour, but the most the lists of entries and entities take up before they scroll (added in v5.48.0) |
 
 The drop-downs' shadow is `--pixata-popup-shadow`.
 

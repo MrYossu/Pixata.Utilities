@@ -3,6 +3,7 @@
 @inject NavigationManager NavigationManager
 @inject ILogger<AuditViewer> Logger
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @using Microsoft.Extensions.Logging
 @using Pixata.Extensions.Auditing.Models
 @using Pixata.Extensions.Auditing.Services
@@ -117,92 +118,101 @@
             <button class="pixata-blazor-audit-filter-btn" @onclick="ApplyAllViewFilters">Apply filters</button>
           </div>
 
-          @if (_isLoadingAllEntries) {
-            <div class="pixata-blazor-audit-loading-state">
-              <div class="pixata-blazor-audit-spinner"></div>
-              <span>Loading audit entries…</span>
-            </div>
-          } else if (_filteredAllViewEntries.Count == 0) {
+          @if (_checkedEntityTypes.Count == 0) {
             <div class="pixata-blazor-audit-empty-state">
               <span>📋</span>
-              <p>No audit entries found.</p>
+              <p>Tick at least one entity type to see its audit entries.</p>
             </div>
           } else {
-            <table class="pixata-blazor-audit-entity-table pixata-blazor-audit-all-audit-table">
-              <thead>
-                <tr>
-                  <th>Entity Type</th>
-                  <th>ID</th>
-                  <th>Operation</th>
-                  <th>Date (@ZoneLabel)</th>
-                  <th>User</th>
-                  <th>Changes</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @foreach (AuditEntryViewModel entry in _pagedAllViewEntries) {
-                  <tr>
-                    <td>@GetEntityShortName(entry.EntityType)</td>
-                    <td>@entry.EntityId</td>
-                    <td><span class="pixata-blazor-audit-operation-icon">@GetOperationIcon(entry.Operation)</span> @entry.Operation</td>
-                    <td>@FormatChangedAt(entry.ChangedAt)</td>
-                    <td>@entry.ChangedBy</td>
-                    <td>
-                      @if (_expandedAllViewEntries.Contains(entry.Id)) {
-                        <button class="pixata-blazor-audit-toggle-btn" @onclick="() => ToggleAllViewEntry(entry.Id)">▼ Hide properties</button>
-                      } else {
-                        <button class="pixata-blazor-audit-toggle-btn" @onclick="() => ToggleAllViewEntry(entry.Id)">▶ Show properties (@GetAllViewPropertyCount(entry))</button>
-                      }
-                    </td>
-                    <td>
-                      <a class="pixata-blazor-audit-view-btn" href="@GetAllViewEntityHistoryUrl(entry)">View history</a>
-                    </td>
-                  </tr>
-                  @if (_expandedAllViewEntries.Contains(entry.Id)) {
-                    <tr class="pixata-blazor-audit-all-audit-expanded-row">
-                      <td colspan="7">
-                        <div class="pixata-blazor-audit-properties-list">
-                          @if (entry.Operation == AuditOperation.Created) {
-                            @foreach (KeyValuePair<string, object?> prop in entry.Properties) {
-                              <div class="pixata-blazor-audit-property-row">
-                                <span class="pixata-blazor-audit-property-name">@prop.Key</span>
-                                <span class="pixata-blazor-audit-property-value">@prop.Value</span>
-                              </div>
-                            }
-                          } else if (entry.ChangedProperties.Count > 0) {
-                            @foreach (PropertyChange change in entry.ChangedProperties) {
-                              <div class="pixata-blazor-audit-property-row pixata-blazor-audit-property-changed">
-                                <span class="pixata-blazor-audit-property-name">@change.PropertyName</span>
-                                <div class="pixata-blazor-audit-property-values">
-                                  <span class="pixata-blazor-audit-old-value">@change.OldValue</span>
-                                  <span class="pixata-blazor-audit-arrow">→</span>
-                                  <span class="pixata-blazor-audit-new-value">@change.NewValue</span>
-                                </div>
-                              </div>
-                            }
-                          } else {
-                            @foreach (KeyValuePair<string, object?> prop in entry.Properties) {
-                              <div class="pixata-blazor-audit-property-row">
-                                <span class="pixata-blazor-audit-property-name">@prop.Key</span>
-                                <span class="pixata-blazor-audit-property-value">@prop.Value</span>
-                              </div>
-                            }
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                }
-              </tbody>
-            </table>
-            @if (_allViewTotalPages > 1) {
-              <div class="pixata-blazor-audit-pagination">
-                <button disabled="@(_allViewCurrentPage <= 1)" @onclick="AllViewPreviousPage">← Previous</button>
-                <span>Page @_allViewCurrentPage of @_allViewTotalPages</span>
-                <button disabled="@(_allViewCurrentPage >= _allViewTotalPages)" @onclick="AllViewNextPage">Next →</button>
+            @if (_allViewTotal is null) {
+              <div class="pixata-blazor-audit-loading-state">
+                <div class="pixata-blazor-audit-spinner"></div>
+                <span>Loading audit entries…</span>
               </div>
+            } else if (_allViewTotal == 0) {
+              <div class="pixata-blazor-audit-empty-state">
+                <span>📋</span>
+                <p>No audit entries found.</p>
+              </div>
+            } else {
+              <div class="pixata-blazor-audit-count">@CountText(_allViewTotal.Value, "entry", "entries")</div>
             }
+            @* The rows are loaded a block at a time as the user scrolls. A new key for each search gives a new list, scrolled to the top *@
+            <div class="pixata-blazor-audit-scroll @(_allViewTotal == 0 ? "pixata-blazor-audit-scroll-empty" : "")" @key="_allViewVersion">
+              <table class="pixata-blazor-audit-entity-table pixata-blazor-audit-all-audit-table">
+                <thead>
+                  <tr>
+                    <th>Entity Type</th>
+                    <th>ID</th>
+                    <th>Operation</th>
+                    <th>Date (@ZoneLabel)</th>
+                    <th>User</th>
+                    <th>Changes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <Virtualize TItem="AuditEntryViewModel" ItemsProvider="_allViewProvider" ItemSize="45" OverscanCount="10" SpacerElement="tr">
+                    <ItemContent Context="entry">
+                      <tr>
+                        <td>@GetEntityShortName(entry.EntityType)</td>
+                        <td>@entry.EntityId</td>
+                        <td><span class="pixata-blazor-audit-operation-icon">@GetOperationIcon(entry.Operation)</span> @entry.Operation</td>
+                        <td>@FormatChangedAt(entry.ChangedAt)</td>
+                        <td>@entry.ChangedBy</td>
+                        <td>
+                          @if (_expandedAllViewEntries.Contains(entry.Id)) {
+                            <button class="pixata-blazor-audit-toggle-btn" @onclick="() => ToggleAllViewEntry(entry.Id)">▼ Hide properties</button>
+                          } else {
+                            <button class="pixata-blazor-audit-toggle-btn" @onclick="() => ToggleAllViewEntry(entry.Id)">▶ Show properties (@GetAllViewPropertyCount(entry))</button>
+                          }
+                        </td>
+                        <td>
+                          <a class="pixata-blazor-audit-view-btn" href="@GetAllViewEntityHistoryUrl(entry)">View history</a>
+                        </td>
+                      </tr>
+                      @if (_expandedAllViewEntries.Contains(entry.Id)) {
+                        <tr class="pixata-blazor-audit-all-audit-expanded-row">
+                          <td colspan="7">
+                            <div class="pixata-blazor-audit-properties-list">
+                              @if (entry.Operation == AuditOperation.Created) {
+                                @foreach (KeyValuePair<string, object?> prop in entry.Properties) {
+                                  <div class="pixata-blazor-audit-property-row">
+                                    <span class="pixata-blazor-audit-property-name">@prop.Key</span>
+                                    <span class="pixata-blazor-audit-property-value">@prop.Value</span>
+                                  </div>
+                                }
+                              } else if (entry.ChangedProperties.Count > 0) {
+                                @foreach (PropertyChange change in entry.ChangedProperties) {
+                                  <div class="pixata-blazor-audit-property-row pixata-blazor-audit-property-changed">
+                                    <span class="pixata-blazor-audit-property-name">@change.PropertyName</span>
+                                    <div class="pixata-blazor-audit-property-values">
+                                      <span class="pixata-blazor-audit-old-value">@change.OldValue</span>
+                                      <span class="pixata-blazor-audit-arrow">→</span>
+                                      <span class="pixata-blazor-audit-new-value">@change.NewValue</span>
+                                    </div>
+                                  </div>
+                                }
+                              } else {
+                                @foreach (KeyValuePair<string, object?> prop in entry.Properties) {
+                                  <div class="pixata-blazor-audit-property-row">
+                                    <span class="pixata-blazor-audit-property-name">@prop.Key</span>
+                                    <span class="pixata-blazor-audit-property-value">@prop.Value</span>
+                                  </div>
+                                }
+                              }
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </ItemContent>
+                    <Placeholder Context="placeholder">
+                      <tr class="pixata-blazor-audit-placeholder-row"><td colspan="7">Loading…</td></tr>
+                    </Placeholder>
+                  </Virtualize>
+                </tbody>
+              </table>
+            </div>
           }
         </div>
       } else if (!string.IsNullOrWhiteSpace(_selectedEntityTypeName)) {
@@ -210,17 +220,20 @@
           <input type="text" @bind="_searchTerm" @bind:after="LoadAuditedEntities" placeholder="Search by entity ID..." />
         </div>
 
-        @if (_isLoadingEntities) {
+        @if (_entityTotal is null) {
           <div class="pixata-blazor-audit-loading-state">
             <div class="pixata-blazor-audit-spinner"></div>
             <span>Loading entities…</span>
           </div>
-        } else if (_auditedEntityIds.Count == 0) {
+        } else if (_entityTotal == 0) {
           <div class="pixata-blazor-audit-empty-state">
             <span>📋</span>
-            <p>No audited entities found for this type.</p>
+            <p>@(string.IsNullOrWhiteSpace(_searchTerm) ? "No audited entities found for this type." : "No IDs match your search.")</p>
           </div>
         } else {
+          <div class="pixata-blazor-audit-count">@CountText(_entityTotal.Value, "entity", "entities")</div>
+        }
+        <div class="pixata-blazor-audit-scroll @(_entityTotal == 0 ? "pixata-blazor-audit-scroll-empty" : "")" @key="_entityListVersion">
           <table class="pixata-blazor-audit-entity-table">
             <thead>
               <tr>
@@ -229,24 +242,22 @@
               </tr>
             </thead>
             <tbody>
-              @foreach (string entityId in _pagedEntityIds) {
-                <tr>
-                  <td>@entityId</td>
-                  <td>
-                    <a class="pixata-blazor-audit-view-btn" href="@GetEntityHistoryUrl(entityId)">View history</a>
-                  </td>
-                </tr>
-              }
+              <Virtualize TItem="string" ItemsProvider="_entityIdProvider" ItemSize="45" OverscanCount="10" SpacerElement="tr">
+                <ItemContent Context="entityId">
+                  <tr>
+                    <td>@entityId</td>
+                    <td>
+                      <a class="pixata-blazor-audit-view-btn" href="@GetEntityHistoryUrl(entityId)">View history</a>
+                    </td>
+                  </tr>
+                </ItemContent>
+                <Placeholder Context="placeholder">
+                  <tr class="pixata-blazor-audit-placeholder-row"><td colspan="2">Loading…</td></tr>
+                </Placeholder>
+              </Virtualize>
             </tbody>
           </table>
-          @if (_totalPages > 1) {
-            <div class="pixata-blazor-audit-pagination">
-              <button disabled="@(_currentPage <= 1)" @onclick="PreviousPage">← Previous</button>
-              <span>Page @_currentPage of @_totalPages</span>
-              <button disabled="@(_currentPage >= _totalPages)" @onclick="NextPage">Next →</button>
-            </div>
-          }
-        }
+        </div>
       }
     </div>
   }
@@ -307,17 +318,12 @@
   private string? _selectedEntityId;
   private string _searchTerm = "";
   private bool _isLoadingEntityTypes;
-  private bool _isLoadingEntities;
   private bool _isLoadingHistory;
   private bool _suppressLocationChanged;
   private bool _disposed;
   private string _viewerPath = "";
   private string? _errorMessage;
-  private List<string> _auditedEntityIds = [];
   private List<AuditEntryViewModel> _auditEntries = [];
-  private int _currentPage = 1;
-  private readonly int _pageSize = 20;
-  private int _totalPages = 1;
   private DateTime? _filterFromDate;
   private DateTime? _filterToDate;
   private string? _filterUser;
@@ -327,33 +333,25 @@
   private bool _showAllView = true;
   private HashSet<string> _checkedEntityTypes = [];
   private bool _entityTypeDropdownOpen;
-  private List<AuditEntryViewModel> _allViewEntries = [];
-  private bool _isLoadingAllEntries;
   private DateTime? _allViewFilterFrom;
   private DateTime? _allViewFilterTo;
   private string? _allViewFilterUser;
   private HashSet<long> _expandedAllViewEntries = [];
-  private int _allViewCurrentPage = 1;
-  private int _allViewTotalPages = 1;
 
-  private List<string> _pagedEntityIds =>
-    _auditedEntityIds
-      .Skip((_currentPage - 1) * _pageSize)
-      .Take(_pageSize)
-      .ToList();
+  // The lists are virtualised, so only the rows that are on screen (and a few either side) are loaded, a block at a time as the user
+  // scrolls. The totals are null until the first block arrives. Each search gets a new version, which gives a new list
+  private int _allViewVersion;
+  private int? _allViewTotal;
+  private int _entityListVersion;
+  private int? _entityTotal;
 
-  private List<AuditEntryViewModel> _filteredAllViewEntries =>
-    _checkedEntityTypes.Count == 0 || _checkedEntityTypes.Count == _entityTypes.Count
-      ? _allViewEntries
-      : _allViewEntries.Where(e => _checkedEntityTypes.Contains(e.EntityType)).ToList();
-
-  private List<AuditEntryViewModel> _pagedAllViewEntries =>
-    _filteredAllViewEntries
-      .Skip((_allViewCurrentPage - 1) * _pageSize)
-      .Take(_pageSize)
-      .ToList();
+  // Kept in fields, as Virtualize would see a new method group delegate on each render as a new parameter
+  private ItemsProviderDelegate<AuditEntryViewModel> _allViewProvider = null!;
+  private ItemsProviderDelegate<string> _entityIdProvider = null!;
 
   protected override async Task OnInitializedAsync() {
+    _allViewProvider = LoadAllViewBlock;
+    _entityIdProvider = LoadEntityIdBlock;
     _defaultHorizontalView = DefaultHorizontalView;
     _horizontalView = DefaultHorizontalView;
     _isLoadingEntityTypes = true;
@@ -418,10 +416,6 @@
       _selectedEntityId = entityIdValue;
     }
 
-    if (query.TryGetValue("page", out Microsoft.Extensions.Primitives.StringValues pageValue) && int.TryParse(pageValue, out int parsedPage) && parsedPage >= 1) {
-      _currentPage = parsedPage;
-    }
-
     if (query.TryGetValue("changedOnly", out Microsoft.Extensions.Primitives.StringValues changedOnlyValue)) {
       _showOnlyChanged = changedOnlyValue == "true";
     }
@@ -447,9 +441,6 @@
       _allViewFilterUser = allUserValue;
     }
 
-    if (query.TryGetValue("allPage", out Microsoft.Extensions.Primitives.StringValues allPageValue) && int.TryParse(allPageValue, out int parsedAllPage) && parsedAllPage >= 1) {
-      _allViewCurrentPage = parsedAllPage;
-    }
   }
 
   private void UpdateQueryString() {
@@ -468,14 +459,15 @@
       ["checkedTypes"] = checkedTypesParam,
       ["entityType"] = !_showAllView ? _selectedEntityTypeName : null,
       ["entityId"] = _selectedEntityId,
-      ["page"] = !_showAllView && _currentPage > 1 ? _currentPage : null,
+      // The pages that came before the lists were virtualised, so that old links don't keep them
+      ["page"] = null,
       ["changedOnly"] = _showOnlyChanged ? "true" : null,
       ["view"] = _horizontalView != DefaultHorizontalView ? (_horizontalView ? "horizontal" : "vertical") : null,
       ["props"] = propsParam,
       ["allFrom"] = _allViewFilterFrom.HasValue ? _allViewFilterFrom.Value.ToString("yyyy-MM-dd") : null,
       ["allTo"] = _allViewFilterTo.HasValue ? _allViewFilterTo.Value.ToString("yyyy-MM-dd") : null,
       ["allUser"] = !string.IsNullOrWhiteSpace(_allViewFilterUser) ? _allViewFilterUser : null,
-      ["allPage"] = _showAllView && _allViewCurrentPage > 1 ? _allViewCurrentPage : null
+      ["allPage"] = null
     };
 
     string uri = NavigationManager.GetUriWithQueryParameters(parameters);
@@ -558,20 +550,18 @@
     UpdateQueryString();
   }
 
-  private void CheckAllEntityTypes() {
+  private async Task CheckAllEntityTypes() {
     _checkedEntityTypes = _entityTypes.Select(et => et.FullName).ToHashSet();
-    _allViewCurrentPage = 1;
-    RecalcAllViewPages();
     _suppressLocationChanged = true;
     UpdateQueryString();
+    await LoadAllViewEntries();
   }
 
-  private void UncheckAllEntityTypes() {
+  private async Task UncheckAllEntityTypes() {
     _checkedEntityTypes.Clear();
-    _allViewCurrentPage = 1;
-    RecalcAllViewPages();
     _suppressLocationChanged = true;
     UpdateQueryString();
+    await LoadAllViewEntries();
   }
 
   private void ToggleEntityTypeDropdown() =>
@@ -596,66 +586,48 @@
     _selectedEntityType = entityType;
     _selectedEntityTypeName = entityType.FullName;
     _selectedEntityId = null;
-    _auditedEntityIds = [];
-    _currentPage = 1;
-    _totalPages = 1;
     _entityTypeDropdownOpen = false;
     _suppressLocationChanged = true;
     UpdateQueryString();
     await LoadAuditedEntities();
   }
 
-  private void ToggleEntityTypeCheck(string fullName, ChangeEventArgs e) {
+  private async Task ToggleEntityTypeCheck(string fullName, ChangeEventArgs e) {
     if (e.Value is true) {
       _checkedEntityTypes.Add(fullName);
     } else {
       _checkedEntityTypes.Remove(fullName);
     }
-    _allViewCurrentPage = 1;
-    RecalcAllViewPages();
     _suppressLocationChanged = true;
     UpdateQueryString();
+    await LoadAllViewEntries();
   }
 
-  private async Task OnEntityTypeChanged() {
-    _selectedEntityType = _entityTypes.FirstOrDefault(entityType => entityType.FullName == _selectedEntityTypeName);
-    _selectedEntityId = null;
-    _auditedEntityIds = [];
-    _auditEntries = [];
-    _currentPage = 1;
-    _totalPages = 1;
-
-    if (_selectedEntityType is not null) {
-      await LoadAuditedEntities();
-    }
-
-    UpdateQueryString();
-  }
-
-  private async Task LoadAllViewEntries() {
-    _isLoadingAllEntries = true;
+  // Starts a new list, which loads its first block when it's drawn
+  private Task LoadAllViewEntries() {
+    _allViewVersion++;
+    _allViewTotal = null;
+    _expandedAllViewEntries.Clear();
     StateHasChanged();
-
-    IEnumerable<string> typesToLoad = _entityTypes.Select(et => et.FullName);
-    await Load("the audit entries", async () =>
-      _allViewEntries = await AuditViewerService.GetAllAuditEntries(typesToLoad, FilterDateToUtc(_allViewFilterFrom), FilterDateToUtc(_allViewFilterTo), _allViewFilterUser));
-
-    RecalcAllViewPages();
-
-    _isLoadingAllEntries = false;
-    StateHasChanged();
+    return Task.CompletedTask;
   }
 
-  private void RecalcAllViewPages() {
-    int count = _filteredAllViewEntries.Count;
-    _allViewTotalPages = Math.Max(1, (int)Math.Ceiling(count / (double)_pageSize));
-    if (_allViewCurrentPage > _allViewTotalPages) {
-      _allViewCurrentPage = 1;
+  private async ValueTask<ItemsProviderResult<AuditEntryViewModel>> LoadAllViewBlock(ItemsProviderRequest request) {
+    int version = _allViewVersion;
+    List<string> types = _entityTypes.Select(et => et.FullName).Where(_checkedEntityTypes.Contains).ToList();
+    AuditPage<AuditEntryViewModel> page = new();
+    if (types.Count > 0) {
+      await Load("the audit entries", async () =>
+        page = await AuditViewerService.GetAllAuditEntries(types, FilterDateToUtc(_allViewFilterFrom), FilterDateToUtc(_allViewFilterTo), _allViewFilterUser, request.StartIndex, request.Count));
     }
+    if (version == _allViewVersion && _allViewTotal != page.TotalCount) {
+      _allViewTotal = page.TotalCount;
+      StateHasChanged();
+    }
+    return new(page.Items, page.TotalCount);
   }
 
   private async Task ApplyAllViewFilters() {
-    _allViewCurrentPage = 1;
     _suppressLocationChanged = true;
     UpdateQueryString();
     await LoadAllViewEntries();
@@ -667,44 +639,28 @@
     }
   }
 
-  private void AllViewPreviousPage() {
-    if (_allViewCurrentPage > 1) {
-      _allViewCurrentPage--;
-      _suppressLocationChanged = true;
-      UpdateQueryString();
-    }
+  // Starts a new list, which loads its first block when it's drawn
+  private Task LoadAuditedEntities() {
+    _entityListVersion++;
+    _entityTotal = null;
+    StateHasChanged();
+    return Task.CompletedTask;
   }
 
-  private void AllViewNextPage() {
-    if (_allViewCurrentPage < _allViewTotalPages) {
-      _allViewCurrentPage++;
-      _suppressLocationChanged = true;
-      UpdateQueryString();
+  private async ValueTask<ItemsProviderResult<string>> LoadEntityIdBlock(ItemsProviderRequest request) {
+    int version = _entityListVersion;
+    AuditPage<string> page = new();
+    if (_selectedEntityType is not null) {
+      string entityType = _selectedEntityType.FullName;
+      string search = _searchTerm;
+      await Load("the audited entities", async () =>
+        page = await AuditViewerService.GetDistinctEntityIds(entityType, search, request.StartIndex, request.Count));
     }
-  }
-
-  private async Task LoadAuditedEntities() {
-    if (_selectedEntityType is null) {
-      return;
+    if (version == _entityListVersion && _entityTotal != page.TotalCount) {
+      _entityTotal = page.TotalCount;
+      StateHasChanged();
     }
-
-    _isLoadingEntities = true;
-    StateHasChanged();
-
-    string entityType = _selectedEntityType.FullName;
-    await Load("the audited entities", async () => _auditedEntityIds = await AuditViewerService.GetDistinctEntityIds(entityType));
-
-    if (!string.IsNullOrWhiteSpace(_searchTerm)) {
-      _auditedEntityIds = _auditedEntityIds.Where(entityId => entityId.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
-
-    _totalPages = Math.Max(1, (int)Math.Ceiling(_auditedEntityIds.Count / (double)_pageSize));
-    if (_currentPage > _totalPages) {
-      _currentPage = 1;
-    }
-
-    _isLoadingEntities = false;
-    StateHasChanged();
+    return new(page.Items, page.TotalCount);
   }
 
   private string GetEntityHistoryUrl(string entityId) {
@@ -764,21 +720,8 @@
     UpdateQueryString();
   }
 
-  private async Task PreviousPage() {
-    if (_currentPage > 1) {
-      _currentPage--;
-      UpdateQueryString();
-      await LoadAuditedEntities();
-    }
-  }
-
-  private async Task NextPage() {
-    if (_currentPage < _totalPages) {
-      _currentPage++;
-      UpdateQueryString();
-      await LoadAuditedEntities();
-    }
-  }
+  private static string CountText(int count, string single, string plural) =>
+    $"{count:N0} {(count == 1 ? single : plural)}";
 
   private string GetEntityTypeSelectorLabel() {
     if (!_showAllView) {

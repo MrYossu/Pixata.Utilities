@@ -91,6 +91,17 @@ public class AuditViewerService(AuditServiceInterface auditService, Type context
     return audits.Select(MapToViewModel).ToList();
   }
 
+  public async Task<AuditPage<string>> GetDistinctEntityIds(string entityType, string? search, int skip, int take) =>
+    await auditService.GetDistinctEntityIds(entityType, search, skip, take);
+
+  public async Task<AuditPage<AuditEntryViewModel>> GetAllAuditEntries(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user, int skip, int take) {
+    AuditPage<Audit> page = await auditService.GetAuditsByEntityTypes(entityTypes, fromDate, toDate, user, skip, take);
+    return new AuditPage<AuditEntryViewModel> {
+      Items = page.Items.Select(MapToViewModel).ToList(),
+      TotalCount = page.TotalCount
+    };
+  }
+
   private static AuditEntryViewModel MapToViewModel(Audit audit) {
     Dictionary<string, object?> properties = [];
     if (!string.IsNullOrWhiteSpace(audit.FullSnapshot)) {

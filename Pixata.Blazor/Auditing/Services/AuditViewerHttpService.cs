@@ -40,7 +40,22 @@ public class AuditViewerHttpService(HttpClient httpClient) : AuditViewerServiceI
     return await httpClient.GetFromJsonAsync<List<AuditEntryViewModel>>(url) ?? [];
   }
 
-  public async Task<List<AuditEntryViewModel>> GetAllAuditEntries(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) {
+  public async Task<List<AuditEntryViewModel>> GetAllAuditEntries(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) =>
+    await httpClient.GetFromJsonAsync<List<AuditEntryViewModel>>($"all-entries?{AllEntriesQuery(entityTypes, fromDate, toDate, user)}") ?? [];
+
+  // Needs Pixata.AspNetCore v2.6.0 or later on the server, which maps these endpoints
+  public async Task<AuditPage<string>> GetDistinctEntityIds(string entityType, string? search, int skip, int take) {
+    string url = $"entity-ids-page?entityType={Uri.EscapeDataString(entityType)}&skip={skip}&take={take}";
+    if (!string.IsNullOrWhiteSpace(search)) {
+      url += $"&search={Uri.EscapeDataString(search)}";
+    }
+    return await httpClient.GetFromJsonAsync<AuditPage<string>>(url) ?? new();
+  }
+
+  public async Task<AuditPage<AuditEntryViewModel>> GetAllAuditEntries(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user, int skip, int take) =>
+    await httpClient.GetFromJsonAsync<AuditPage<AuditEntryViewModel>>($"all-entries-page?{AllEntriesQuery(entityTypes, fromDate, toDate, user)}&skip={skip}&take={take}") ?? new();
+
+  private static string AllEntriesQuery(IEnumerable<string> entityTypes, DateTime? fromDate, DateTime? toDate, string? user) {
     List<string> queryParts = entityTypes.Select(et => $"entityType={Uri.EscapeDataString(et)}").ToList();
     if (fromDate.HasValue) {
       queryParts.Add($"fromDate={Uri.EscapeDataString(fromDate.Value.ToString("o"))}");
@@ -51,7 +66,6 @@ public class AuditViewerHttpService(HttpClient httpClient) : AuditViewerServiceI
     if (!string.IsNullOrWhiteSpace(user)) {
       queryParts.Add($"user={Uri.EscapeDataString(user)}");
     }
-    string url = $"all-entries?{string.Join("&", queryParts)}";
-    return await httpClient.GetFromJsonAsync<List<AuditEntryViewModel>>(url) ?? [];
+    return string.Join("&", queryParts);
   }
 }
