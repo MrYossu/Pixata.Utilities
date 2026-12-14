@@ -40,6 +40,7 @@ The documentation is split over the following pages...
 | [Declarative control flow](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.ControlFlow.md) | `If`, `Switch` and `ForEach`, which replace the Razor `@if`, `@switch` and `@foreach` statements |
 | [Drop-downs](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DropDowns.md) | `PixataComboBox`, `PixataDropDownList`, `PixataMultiSelect` and `PixataAutoComplete`, a text box that suggests values as you type |
 | [Tab strip](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.TabStrip.md) | `PixataTabStrip` and `PixataTab` |
+| [Carousel](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.Carousel.md) | `PixataCarousel`, which shows pictures or other items one at a time, with arrows, a pager, swiping and an optional timer that moves it on |
 | [Tree view](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.TreeView.md) | `PixataTreeView`, for showing flat or hierarchical data as a tree, with selection, checkboxes, loading on demand, and drag and drop |
 | [Editor](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.Editor.md) | `PixataEditor`, a rich (HTML) text editor |
 | [File select and upload](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.FileUpload.md) | `PixataFileSelect`, which hands the chosen files to your code, and `PixataUpload`, which posts them to an endpoint |

@@ -191,6 +191,11 @@ export function scrollIntoView(container, selector) {
   }
 }
 
+// Whether an element is laid out right to left, from its own dir or one it inherits
+export function isRightToLeft(element) {
+  return !!element && getComputedStyle(element).direction === "rtl";
+}
+
 export function getBoundingRect(element) {
   if (!element) {
     return null;

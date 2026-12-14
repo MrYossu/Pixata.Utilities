@@ -1,0 +1,102 @@
+@namespace Pixata.Blazor.Components
+@typeparam TItem
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject IJSRuntime Js
+
+@*
+  Shows one item from Data at a time, drawn with Template, with arrows, a pager and (optionally) a timer to move between
+  them. Only the item being shown is rendered, plus the one it replaced, which slides out as it slides in and is then
+  hidden until the next move. The controls come before the items in the markup, so the pause button is the first thing the
+  keyboard reaches, as the WAI-ARIA carousel pattern asks
+*@
+<div @ref="_root"
+     id="@Id"
+     class="@RootClass"
+     style="@RootStyle"
+     role="region"
+     aria-roledescription="carousel"
+     aria-label="@AriaLabel"
+     @onpointerenter="PointerEnter"
+     @onpointerleave="PointerLeave"
+     @onkeyup="KeyUp"
+     @onfocusout="FocusOut"
+     @attributes="AdditionalAttributes">
+  @if (ShowsPauseButton) {
+    string pauseLabel = _pausedByUser ? PlayButtonLabel : PauseButtonLabel;
+    <button type="button"
+            class="@PixataCss.Classes("pixata-blazor-carousel-control", "pixata-blazor-carousel-pause")"
+            aria-label="@pauseLabel"
+            title="@pauseLabel"
+            @onclick="TogglePause"
+            @onkeydown="ControlKeyDown">
+      <PixataIcon Icon="@(_pausedByUser ? PixataSvgIcons.Play : PixataSvgIcons.Pause)" />
+    </button>
+  }
+  @if (ShowsArrows) {
+    <button type="button"
+            class="@PixataCss.Classes("pixata-blazor-carousel-control", "pixata-blazor-carousel-arrow", "pixata-blazor-carousel-prev")"
+            aria-label="@PreviousButtonLabel"
+            title="@PreviousButtonLabel"
+            disabled="@(!CanGoPrevious)"
+            @onclick="ClickPrevious"
+            @onkeydown="ControlKeyDown">
+      <PixataIcon Icon="PixataSvgIcons.ChevronLeft" Size="lg" />
+    </button>
+    <button type="button"
+            class="@PixataCss.Classes("pixata-blazor-carousel-control", "pixata-blazor-carousel-arrow", "pixata-blazor-carousel-next")"
+            aria-label="@NextButtonLabel"
+            title="@NextButtonLabel"
+            disabled="@(!CanGoNext)"
+            @onclick="ClickNext"
+            @onkeydown="ControlKeyDown">
+      <PixataIcon Icon="PixataSvgIcons.ChevronRight" Size="lg" />
+    </button>
+  }
+  <div class="pixata-blazor-carousel-viewport"
+       aria-live="@(IsRotating ? "off" : "polite")"
+       @onpointerdown="PointerDown"
+       @onpointerup="PointerUp"
+       @onpointercancel="PointerCancel">
+    @for (int i = 0; i < _items.Count; i++) {
+      int index = i;
+      bool active = index == _index;
+      @* One element for both states, so the item's content (and any components in it) is kept when it goes from one to the
+         other, and Blazor updates the element's attributes rather than mixing up those of two different elements *@
+      if (active || index == _leavingIndex) {
+        <div @key="index"
+             class="@ItemClass(active)"
+             role="@(active ? "group" : null)"
+             aria-roledescription="@(active ? "slide" : null)"
+             aria-label="@(active ? string.Format(SlideLabel, index + 1, _items.Count) : null)"
+             aria-hidden="@(active ? null : "true")"
+             inert="@(!active)">
+          @ItemContent(_items[index])
+        </div>
+      }
+    }
+  </div>
+  @if (ShowsPager) {
+    <div class="pixata-blazor-carousel-pager">
+      @for (int i = 0; i < _items.Count; i++) {
+        int index = i;
+        string pageLabel = string.Format(PageButtonLabel, index + 1, _items.Count);
+        <button type="button"
+                class="@PixataCss.Classes("pixata-blazor-carousel-control", "pixata-blazor-carousel-pager-item", index == _index ? "pixata-blazor-active" : null)"
+                aria-label="@pageLabel"
+                title="@pageLabel"
+                aria-current="@(index == _index ? "true" : null)"
+                @onclick="() => ClickPage(index)"
+                @onkeydown="ControlKeyDown">
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@code {
+
+  private RenderFragment ItemContent(TItem item) =>
+    Template is not null ? Template(item) : @<text>@item</text>;
+
+}
