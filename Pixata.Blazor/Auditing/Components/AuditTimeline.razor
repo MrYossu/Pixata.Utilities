@@ -43,7 +43,7 @@
     </div>
 
     @if (HorizontalView) {
-      <div class="pixata-blazor-audit-horizontal-scroll">
+      <div class="pixata-blazor-audit-horizontal-scroll" style="@HorizontalStyle">
         <table class="pixata-blazor-audit-horizontal-table">
           <thead>
             <tr>
@@ -149,6 +149,12 @@
   [Parameter]
   public bool DefaultHorizontalView { get; set; } = true;
 
+  /// <summary>
+  /// The most the side-by-side view takes up before it scrolls, as a CSS length (eg "400px"). Defaults to the <c>--pixata-audit-horizontal-height</c> variable, which is 60vh
+  /// </summary>
+  [Parameter]
+  public string? HorizontalMaxHeight { get; set; }
+
   [Parameter]
   public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
 
@@ -157,6 +163,10 @@
 
   [Parameter]
   public string? TimeZoneLabel { get; set; }
+
+  // Null leaves the attribute out, so that the variable set by the app's CSS applies
+  private string? HorizontalStyle =>
+    string.IsNullOrWhiteSpace(HorizontalMaxHeight) ? null : $"--pixata-audit-horizontal-height: {HorizontalMaxHeight};";
 
   private string FormatChangedAt(DateTime changedAt) =>
     TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(changedAt, DateTimeKind.Utc), TimeZone).ToString(DateFormat);

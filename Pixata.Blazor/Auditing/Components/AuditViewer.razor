@@ -55,6 +55,7 @@
                        DateFormat="@DateFormat"
                        TimeZoneLabel="@ZoneLabel"
                        DefaultHorizontalView="_defaultHorizontalView"
+                       HorizontalMaxHeight="@HorizontalMaxHeight"
                        ShowOnlyChanged="_showOnlyChanged"
                        ShowOnlyChangedChanged="OnShowOnlyChangedChanged"
                        HorizontalView="_horizontalView"
@@ -270,6 +271,12 @@
 
   [Parameter]
   public bool DefaultHorizontalView { get; set; } = true;
+
+  /// <summary>
+  /// The most the side-by-side view takes up before it scrolls, as a CSS length (eg "400px"). Defaults to the <c>--pixata-audit-horizontal-height</c> variable, which is 60vh
+  /// </summary>
+  [Parameter]
+  public string? HorizontalMaxHeight { get; set; }
 
   /// <summary>
   /// The time zone the change times are shown in, and the date filters are entered in. Audit times are stored in UTC, which is the default

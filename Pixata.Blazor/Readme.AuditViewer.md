@@ -99,6 +99,8 @@ The View buttons change the way the entries are displayed. By default, the audit
 
 ![Audit viewer details](Icon/AuditViewer5.png)
 
+The side-by-side view scrolls both ways inside its own box, with the dates and the property names kept in view, so its scrollbars can be reached even when it's in a dialog. Set `HorizontalMaxHeight` to change how tall the box can be.
+
 Clicking a "Show properties" link will expand the entry to show the changes...
 
 ![Audit viewer details](Icon/AuditViewer6.png)
@@ -122,6 +124,7 @@ If the audit entries can't be loaded, for example because the database can't be 
 | --- | --- | --- |
 | `DefaultEntityType` | | The entity type to show when the page first loads. If it isn't set, the viewer shows the first entity type alphabetically |
 | `DefaultHorizontalView` | `true` | Whether the entries start off side-by-side rather than down the page |
+| `HorizontalMaxHeight` | | The most the side-by-side view takes up before it scrolls, as a CSS length such as `"400px"`. If it isn't set, `--pixata-audit-horizontal-height` is used (see [styling](#styling)). `AuditTimeline` has this parameter too (added in v5.50.0) |
 | `TimeZone` | `TimeZoneInfo.Utc` | The time zone the change times are shown in. Audit times are stored in UTC, so without this, a UK user sees times an hour out for half the year. The date filters are treated as being in this zone too |
 | `DateFormat` | `"yyyy-MM-dd HH:mm:ss"` | The format used to show the change times |
 | `TimeZoneLabel` | `"UTC"`, or the zone's ID | Shown in the date column header (eg "Date (UK time)") and as a tooltip on the timeline, so the reader knows which zone they're looking at |
@@ -148,6 +151,7 @@ The viewer's styles are in pixata.css (see [Styling](https://github.com/MrYossu/
 | `--pixata-audit-new-value-color` | `#2e7d32` | A changed property's new value |
 | `--pixata-audit-view-button-color` | `--pixata-primary-color` | The text of the "View history" links, which look like buttons (added in v5.45.0) |
 | `--pixata-audit-list-height` | `70vh` | Not a colour, but the most the lists of entries and entities take up before they scroll (added in v5.48.0) |
+| `--pixata-audit-horizontal-height` | `60vh` | Not a colour, but the most the side-by-side view of an entity's changes takes up before it scrolls (added in v5.50.0) |
 
 The drop-downs' shadow is `--pixata-popup-shadow`.
 
