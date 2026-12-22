@@ -8,6 +8,8 @@ Playwright (Apache 2.0) and Chromium (BSD) are free, with no licence key. Chromi
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.AspNetCore.Pdf.Playwright/) is available for this project.
 
+>**Version 1.1.2** updates Microsoft.Playwright to 1.66.1, which has a newer Chromium. It's copied to a new folder, `.pw\1260`, so deploy that with the rest of the app, and delete the old `.pw\1243` folder from the server once the new version is running. No code changes.
+
 >**Version 1.1.1** works in Linux containers. The Playwright driver's `node` executable was copied into the build and publish output so that only the user who built the app could run it, so an app in an image based on `mcr.microsoft.com/dotnet/aspnet` (which runs as the `app` user) couldn't start it. The build now makes it executable by everyone, and if it still can't be run, the error says why. The readme has a new section on [Linux and Docker](#linux-and-docker), with a sample Dockerfile, the libraries Chromium needs, and how much it adds to the image (#145)
 
 >**Version 1.1.0** shortens the paths Chromium needs below your app's folder by about 40 characters, so that it fits in an ordinary project folder on Windows without long paths. **Deployment change:** Chromium is now copied to `.pw\<revision>` (eg `.pw\1243`) in the build and publish output, in place of `.playwright-browsers\chromium_headless_shell-<revision>`, so `PlaywrightPdfConverter.BrowsersFolder` is now `".pw"`. Deploy the new `.pw` folder with the rest of the app as usual, and delete the old `.playwright-browsers` folder from the server once the new version is running. If you've told antivirus or your host about `.playwright-browsers`, tell them about `.pw` instead. On Windows without long paths, a build or publish to a folder that's still too deep now stops with one error saying what to do, rather than an error for every file that can't be copied. See [long paths on Windows](#long-paths-on-windows) (#126)
@@ -93,7 +95,7 @@ If you reference this project with a `ProjectReference` rather than as a NuGet p
 Unless long paths are enabled, Windows can't use a path of 260 characters or more, and Chromium's deepest file is about 105 characters below the build or publish folder...
 
 ```
-.pw\1243\chrome-headless-shell-win64\PrivacySandboxAttestationsPreloaded\privacy-sandbox-attestations.dat
+.pw\1260\chrome-headless-shell-win64\resources\accessibility\reading_mode_gdocs_helper\gdocs_script.js
 ```
 
 So the build output folder (eg `C:\Users\Jim\source\repos\MyApp\MyApp\bin\Release\net10.0\`) and the publish folder need to be shorter than about 155 characters. A Visual Studio publish to a folder copies the files twice, first to `obj\Release\net10.0\PubTmp\Out\` in the project and then to the folder in the publish profile, so both need to fit. A [git worktree](https://git-scm.com/docs/git-worktree) inside the project folder adds its path to all of these.

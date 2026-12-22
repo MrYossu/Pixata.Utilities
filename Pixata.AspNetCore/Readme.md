@@ -6,6 +6,8 @@ Server-side helpers for ASP.NET Core apps - entity auditing, payload encryption,
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.AspNetCore/) is available for this project.
 
+>**Version 2.6.1** updates EF Core to 10.0.16 (8.0.34 for .NET 8) and FluentValidation to 12.2.0. No code changes.
+
 >**Version 2.6.0** lets the audit viewer load its lists a block at a time, as the user scrolls, rather than all at once, which was very slow with a large audit table. `AuditService` now takes the block, counts the rows, filters them and searches the IDs in the database, and `MapAuditApi()` maps the `entity-ids-page` and `all-entries-page` endpoints that Pixata.Blazor v5.48.0's viewer calls in WASM and mixed-mode apps. See [mixed-mode and WASM apps](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.AspNetCore/Readme.Auditing.md#mixed-mode-and-wasm-apps) (#231)
 
 >**Version 2.5.0** maps the `all-entries` endpoint in `MapAuditApi()`, which the audit viewer's "All" view calls in WASM and mixed-mode apps. Without it, that view got a 404. See [mixed-mode and WASM apps](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.AspNetCore/Readme.Auditing.md#mixed-mode-and-wasm-apps) (#228)

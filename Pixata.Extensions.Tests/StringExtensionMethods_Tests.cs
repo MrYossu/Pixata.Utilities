@@ -11,7 +11,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(new[] { "" }, "")]
     [DataRow(new[] { "Jim" }, "Jim")]
     [DataRow(new[] { "Jim", "Spriggs" }, "Jim, Spriggs")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_JoinStr_Strings_NoSep(IEnumerable<string> strs, string output) =>
       Assert.AreEqual(strs.JoinStr(), output);
 
@@ -23,7 +23,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(new[] { "Jim" }, ",", "Jim")]
     [DataRow(new[] { "Jim", "Spriggs" }, ",", "Jim,Spriggs")]
     [DataRow(new[] { "Jim", "Spriggs" }, " ", "Jim Spriggs")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_JoinStrWithSep(IEnumerable<string> strs, string separator, string output) =>
       Assert.AreEqual(strs.JoinStr(separator), output);
 
@@ -37,7 +37,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow("Hello", false, "Hello")]
     [DataRow("HelloWorld", true, "Hello world")]
     [DataRow("HelloWorld", false, "Hello World")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_SplitCamelCase(string input, bool toLower, string output) =>
       Assert.AreEqual(output, input.SplitCamelCase(toLower));
 
@@ -54,7 +54,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(Animals.HairyGibbon, false, "Hairy Gibbon")]
     [DataRow(Animals.BigFatOrangUtan, true, "Big fat orang utan")]
     [DataRow(Animals.BigFatOrangUtan, false, "Big Fat Orang Utan")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_SplitEnumCamelCase(Animals animal, bool toLower, string output) =>
       Assert.AreEqual(output, animal.SplitEnumCamelCase(toLower));
 
@@ -62,14 +62,13 @@ namespace Pixata.Extensions.Tests {
     [DataRow(0, false, "Hairy Gibbon")]
     [DataRow(1, true, "Big fat orang utan")]
     [DataRow(1, false, "Big Fat Orang Utan")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_SplitEnumValueCamelCaseValid(int id, bool toLower, string output) =>
       Assert.AreEqual(output, id.SplitEnumValueCamelCase<Animals>(toLower));
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentOutOfRangeException))]
     public void StringExtensionMethods_SplitEnumValueCamelCaseInvalid() =>
-      2.SplitEnumValueCamelCase<Animals>();
+      Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => 2.SplitEnumValueCamelCase<Animals>());
 
     #endregion
 
@@ -79,7 +78,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(@"1 Acacia Mews
 West Byfleet", "1 Acacia Mews")]
     [DataRow("Jim\nSpriggs", "Jim")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_FirstLine(string multi, string output) =>
       Assert.AreEqual(output, multi.FirstLine());
 
@@ -87,7 +86,7 @@ West Byfleet", "1 Acacia Mews")]
 
     #region OtherLines
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(GetOtherLinesTestData), DynamicDataSourceType.Method)]
     public void StringExtensionMethods_OtherLines(string multi, IEnumerable<string> otherLines) {
       IEnumerable<string> res = multi.OtherLines();
@@ -118,7 +117,7 @@ West Byfleet", "1 Acacia Mews")]
     [DataRow("Jâne", "Jane")]
     [DataRow("Jåne", "Jane")]
     [DataRow("", "")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_RemoveDiacritics(string value, string expected) =>
       Assert.AreEqual(expected, value.RemoveDiacritics());
 
@@ -128,7 +127,7 @@ West Byfleet", "1 Acacia Mews")]
 
     [DataRow("", "")]
     [DataRow("This is an example", "This Is An Example")]
-    [DataTestMethod]
+    [TestMethod]
     public void StringExtensionMethods_ToTitleCase(string value, string expected) =>
       Assert.AreEqual(expected, value.ToTitleCase());
 

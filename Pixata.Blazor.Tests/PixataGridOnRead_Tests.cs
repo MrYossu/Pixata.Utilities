@@ -179,7 +179,7 @@ public class PixataGridOnRead_Tests {
 
   [TestMethod]
   public void DataAndOnRead_Throws() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataGrid<Item>>(p => p
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataGrid<Item>>(p => p
       .Add(g => g.Data, Items)
       .Add(g => g.OnRead, EventCallback.Factory.Create<PixataGridReadEventArgs<Item>>(this, _ => { }))));
 }

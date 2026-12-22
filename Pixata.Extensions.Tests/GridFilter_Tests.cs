@@ -190,7 +190,7 @@ public class GridFilter_Tests {
 
   [TestMethod]
   public void TextOperatorsOnNumbers_Throw() =>
-    Assert.ThrowsException<ArgumentException>(() => Ids(new GridFilterDescriptor("Salary", GridFilterOperator.Contains, 1)));
+    Assert.ThrowsExactly<ArgumentException>(() => Ids(new GridFilterDescriptor("Salary", GridFilterOperator.Contains, 1)));
 
   // The DateTime values that went into the expression, which is what EF Core sends to the database
   private static List<DateTime> DatesIn(Expression? expression) {

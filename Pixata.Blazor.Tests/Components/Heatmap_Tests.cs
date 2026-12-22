@@ -120,7 +120,7 @@ public class Heatmap_Tests {
   [TestMethod]
   public void Values_OfTheWrongSize_Throw() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataHeatmap>(p => p
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataHeatmap>(p => p
       .Add(c => c.RowLabels, Rows)
       .Add(c => c.ColumnLabels, Columns)
       .Add(c => c.Values, new double?[3, 3])));

@@ -8,6 +8,8 @@ It uses [PdfPig](https://github.com/UglyToad/PdfPig), which is Apache 2.0 licens
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.Pdf/) is available for this project.
 
+>**Version 1.2.1** has no changes of its own. It depends on Pixata.Extensions 2.26.1, which has updated dependencies.
+
 >**Version 1.2.0** adds `PdfText`, which reads the text of each page of a PDF, with the words in reading order, and counts its pages, such as to check in a test that a document your app made says what it should. It replaces Telerik's `PdfFormatProvider` in document tests. See [reading the text of a PDF](#reading-the-text-of-a-pdf) (#184)
 
 >**Version 1.1.0** adds `PdfMarkupFlattener`, which draws mark-up added with Pixata.Blazor.PdfViewer (notes, highlights, strike-through, drawing and text) into a copy of a PDF, with the notes listed on a page at the end. See [drawing mark-up into a PDF](#drawing-mark-up-into-a-pdf) (#140)

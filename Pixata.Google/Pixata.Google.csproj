@@ -2,9 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <Version>2.9.5</Version>
-    <AssemblyVersion>2.9.5</AssemblyVersion>
-    <FileVersion>2.9.5</FileVersion>
+    <Version>2.9.6</Version>
+    <AssemblyVersion>2.9.6</AssemblyVersion>
+    <FileVersion>2.9.6</FileVersion>
     <Company>Pixata Ltd</Company>
     <Authors>Avrohom Yisroel Silver</Authors>
     <Product>Pixata.Google</Product>
@@ -19,10 +19,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Google.Apis.Auth.AspNetCore3" Version="1.62.1" />
-    <PackageReference Include="Google.Apis.Drive.v3" Version="1.62.0.3155" />
-    <PackageReference Include="LanguageExt.Core" Version="4.4.6" />
-    <!-- Pinned to a patched version: the one Google.Apis.Auth pulls in has a known vulnerability (GHSA-59j7-ghrg-fj52) -->
+    <PackageReference Include="Google.Apis.Auth.AspNetCore3" Version="1.80.0" />
+    <PackageReference Include="Google.Apis.Drive.v3" Version="1.79.0.4357" />
+    <PackageReference Include="LanguageExt.Core" Version="4.4.9" />
+    <!-- Pinned to a patched version: the one Google.Apis.Auth pulls in has a known vulnerability (GHSA-59j7-ghrg-fj52).
+       It stays on 5.x, as the other IdentityModel packages that Google.Apis.Auth.AspNetCore3 pulls in are 5.x -->
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="5.7.0" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

@@ -179,14 +179,14 @@ public class PixataGridVirtual_Tests {
 
   [TestMethod]
   public void Virtual_NeedsAHeightAndARowHeight() {
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => Render(rowHeight: null));
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => Render(rowHeight: null));
 
     StringAssert.Contains(ex.Message, "RowHeight");
   }
 
   [TestMethod]
   public void Virtual_CannotBeGrouped() {
-    Assert.ThrowsException<InvalidOperationException>(() => Render(p => p.Add(g => g.Groupable, true)));
+    Assert.ThrowsExactly<InvalidOperationException>(() => Render(p => p.Add(g => g.Groupable, true)));
   }
 
   [TestMethod]

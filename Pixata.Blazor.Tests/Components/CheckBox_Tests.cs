@@ -164,7 +164,7 @@ public class CheckBox_Tests {
   [TestMethod]
   public void UnsupportedType_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataCheckBox<int>>(p => p.Add(c => c.Value, 1)));
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataCheckBox<int>>(p => p.Add(c => c.Value, 1)));
   }
 
   [TestMethod]

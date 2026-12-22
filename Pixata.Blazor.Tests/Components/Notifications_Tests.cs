@@ -32,7 +32,7 @@ public class Notifications_Tests {
   [DataRow(NotificationType.Success, "pixata-blazor-notification-success", "check")]
   [DataRow(NotificationType.Warning, "pixata-blazor-notification-warning", "warning")]
   [DataRow(NotificationType.Error, "pixata-blazor-notification-error", "exclamation")]
-  [DataTestMethod]
+  [TestMethod]
   public void NotificationArea_Type_SetsTheColourClassAndBuiltInIcon(NotificationType type, string colourClass, string iconName) {
     using BunitContext context = PixataTestContext.Create();
     NotificationHelper helper = new();
@@ -135,7 +135,7 @@ public class Notifications_Tests {
 
   [DataRow(0)]
   [DataRow(-1)]
-  [DataTestMethod]
+  [TestMethod]
   public async Task CloseAfter_ZeroOrInfinite_StaysUntilDismissed(int milliseconds) {
     using BunitContext context = PixataTestContext.Create();
     NotificationHelper helper = new();

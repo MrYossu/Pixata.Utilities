@@ -156,7 +156,7 @@ public class Scheduler_Tests {
   [TestMethod]
   public void MissingTitleField_SaysWhichParameterToSet() {
     using BunitContext context = PixataTestContext.Create();
-    InvalidOperationException exception = Assert.ThrowsException<InvalidOperationException>(() => Render(context, [Board], p => p.Add(s => s.TitleField, "Subject")));
+    InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => Render(context, [Board], p => p.Add(s => s.TitleField, "Subject")));
     StringAssert.Contains(exception.Message, "TitleField");
   }
 

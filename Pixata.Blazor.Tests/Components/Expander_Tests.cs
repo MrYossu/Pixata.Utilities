@@ -9,7 +9,7 @@ namespace Pixata.Blazor.Tests.Components;
 public class Expander_Tests {
   [DataRow(false)]
   [DataRow(true)]
-  [DataTestMethod]
+  [TestMethod]
   public async Task Expander_Toggle_ShowsOrHidesTheContentWithoutThePageRedrawing(bool expanded) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<Expander> cut = context.Render<Expander>(p => p

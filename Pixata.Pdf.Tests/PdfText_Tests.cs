@@ -86,16 +86,16 @@ public class PdfText_Tests {
 
   [TestMethod]
   public void Read_NeedsAPassword_Throws() {
-    PdfTextException ex = Assert.ThrowsException<PdfTextException>(() => PdfText.Read(EncryptedQuote));
+    PdfTextException ex = Assert.ThrowsExactly<PdfTextException>(() => PdfText.Read(EncryptedQuote));
     Assert.AreEqual("The PDF is encrypted, and needs a password to open", ex.Message);
-    Assert.ThrowsException<PdfTextException>(() => PdfText.PageCount(EncryptedQuote));
+    Assert.ThrowsExactly<PdfTextException>(() => PdfText.PageCount(EncryptedQuote));
   }
 
   [TestMethod]
   public void Read_NotAPdf_Throws() {
-    PdfTextException ex = Assert.ThrowsException<PdfTextException>(() => PdfText.Read(Encoding.UTF8.GetBytes("<html>Not a PDF</html>")));
+    PdfTextException ex = Assert.ThrowsExactly<PdfTextException>(() => PdfText.Read(Encoding.UTF8.GetBytes("<html>Not a PDF</html>")));
     Assert.AreEqual("The data isn't a PDF, as it doesn't start with %PDF-", ex.Message);
-    ex = Assert.ThrowsException<PdfTextException>(() => PdfText.PageCount([]));
+    ex = Assert.ThrowsExactly<PdfTextException>(() => PdfText.PageCount([]));
     Assert.AreEqual("The PDF is empty", ex.Message);
   }
 
@@ -104,7 +104,7 @@ public class PdfText_Tests {
     // The first half of the quote, as an upload that was cut short would be
     byte[] cut = Quote[..(Quote.Length / 2)];
 
-    PdfTextException ex = Assert.ThrowsException<PdfTextException>(() => PdfText.Read(cut));
+    PdfTextException ex = Assert.ThrowsExactly<PdfTextException>(() => PdfText.Read(cut));
     StringAssert.StartsWith(ex.Message, "The PDF couldn't be read: ");
   }
 }

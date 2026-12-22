@@ -254,11 +254,11 @@ public class PixataGrid_Tests {
 
   [TestMethod]
   public void PixataGrid_BadFieldName_Throws() =>
-    Assert.ThrowsException<ArgumentException>(() => RenderWithColumns(("Field", "firstName", null, null)));
+    Assert.ThrowsExactly<ArgumentException>(() => RenderWithColumns(("Field", "firstName", null, null)));
 
   [TestMethod]
   public void PixataGridColumn_OutsideAGrid_Throws() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataGridColumn<Person>>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataGridColumn<Person>>());
 
   private IRenderedComponent<PixataGrid<Person>> RenderWithColumns(params (string Name, string Value, string? Name2, string? Value2)[] columns) =>
     RenderWithColumns(People(), columns);

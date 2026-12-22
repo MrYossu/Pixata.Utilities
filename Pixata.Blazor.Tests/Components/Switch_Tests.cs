@@ -270,6 +270,6 @@ public class Switch_Tests {
   [TestMethod]
   public void UnsupportedType_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataSwitch<int>>(p => p.Add(c => c.Value, 1)));
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataSwitch<int>>(p => p.Add(c => c.Value, 1)));
   }
 }

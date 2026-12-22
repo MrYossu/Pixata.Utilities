@@ -55,7 +55,7 @@ public class PixataPdfViewer_Tests {
 
   [TestMethod]
   public void MoreThanOneSource_Throws() {
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => Render(p => p.Add(c => c.Data, [1, 2, 3])));
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => Render(p => p.Add(c => c.Data, [1, 2, 3])));
 
     StringAssert.Contains(ex.Message, "one of Url, Data or Stream");
   }

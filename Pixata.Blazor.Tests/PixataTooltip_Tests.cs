@@ -38,7 +38,7 @@ public class PixataTooltip_Tests {
 
   [TestMethod]
   public void WithoutATargetSelectorOrChildContent_Throws() {
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => Render(_ => { }));
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => Render(_ => { }));
 
     StringAssert.Contains(ex.Message, "TargetSelector");
   }

@@ -574,11 +574,11 @@ public class PixataHebrewDatePicker_Tests {
 
   [TestMethod]
   public void HebrewDatePicker_GregorianPrimaryFalse_Throws() =>
-    Assert.ThrowsException<NotSupportedException>(() => _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p.Add(c => c.GregorianPrimary, false)));
+    Assert.ThrowsExactly<NotSupportedException>(() => _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p.Add(c => c.GregorianPrimary, false)));
 
   [TestMethod]
   public void HebrewDatePicker_OtherTypes_Throw() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataHebrewDatePicker<string>>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataHebrewDatePicker<string>>());
 
   private class Model {
     public DateTime? Date { get; set; }

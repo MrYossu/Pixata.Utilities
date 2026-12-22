@@ -8,6 +8,8 @@ This is the shared kernel of the Pixata packages. It has no dependency on EF Cor
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.Extensions/) is available for this project.
 
+>**Version 2.26.1** updates `Microsoft.Extensions.Caching.Memory` to 10.0.16 for .NET 10. No code changes.
+
 >**Version 2.26.0** lets the audit viewer load its lists a block at a time, as the user scrolls, rather than all at once. `AuditServiceInterface` and `AuditViewerServiceInterface` have new overloads of `GetDistinctEntityIds()` (which can search the IDs), `GetAuditsByEntityTypes()` and `GetAllAuditEntries()` that take `skip` and `take`, and return an `AuditPage<T>`, with the block's items and the total. Their default implementations take the block from the whole list, so a class written against an older version still works (#231)
 
 >**Version 2.25.0** adds `PdfMarkupItem` and the other types for mark-up on a PDF (notes, highlights, strike-through, drawing and text), which Pixata.Blazor.PdfViewer's viewer adds and Pixata.Pdf's `PdfMarkupFlattener` draws into a PDF, with `PdfMarkup.ToJson()` and `FromJson()` to store it. See [PDF mark-up](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Extensions/Readme.SharedModels.md#pdf-mark-up) (#140)

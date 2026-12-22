@@ -335,7 +335,7 @@ public class Buttons_Tests {
   [TestMethod]
   public void Item_OutsideAButton_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataDropDownButtonItem>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataDropDownButtonItem>());
   }
 
   [TestMethod]

@@ -45,7 +45,7 @@ namespace Pixata.Extensions.Tests {
     public async Task CollectionExtensionMethods_ToObservableCollectionAsync_PassesCancellationTokenToSource() {
       using CancellationTokenSource cts = new();
       await cts.CancelAsync();
-      await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => AsyncRange(1, 5).ToObservableCollectionAsync(cts.Token));
+      await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => AsyncRange(1, 5).ToObservableCollectionAsync(cts.Token));
     }
 
     /// <summary>
@@ -53,8 +53,8 @@ namespace Pixata.Extensions.Tests {
     /// </summary>
     [TestMethod]
     public void CollectionExtensionMethods_ToObservableCollectionAsync_Null_ThrowsSynchronously() {
-      Assert.ThrowsException<ArgumentNullException>(() => ((IQueryable<int>)null!).ToObservableCollectionAsync());
-      Assert.ThrowsException<ArgumentNullException>(() => ((IAsyncEnumerable<int>)null!).ToObservableCollectionAsync());
+      Assert.ThrowsExactly<ArgumentNullException>(() => ((IQueryable<int>)null!).ToObservableCollectionAsync());
+      Assert.ThrowsExactly<ArgumentNullException>(() => ((IAsyncEnumerable<int>)null!).ToObservableCollectionAsync());
     }
 
     private static async IAsyncEnumerable<int> AsyncRange(int start, int count, [EnumeratorCancellation] CancellationToken cancellationToken = default) {

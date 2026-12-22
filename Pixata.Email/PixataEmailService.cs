@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -101,7 +102,7 @@ namespace Pixata.Email {
         }
         return;
       }
-      if (!client.Capabilities.HasFlag(SmtpCapabilities.Authentication)) {
+      if (!client.Capabilities.Contains(SmtpCapability.Authentication)) {
         return;
       }
       if (hasToken) {

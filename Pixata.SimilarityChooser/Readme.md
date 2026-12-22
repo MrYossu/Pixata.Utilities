@@ -8,6 +8,8 @@ SQL Server offers something similar with its free-text search, but this is very 
 
 The similarity chooser uses a Metaphone search, which means it matches words phonetically. This means that if the user entered "humus" it would match "hummous," or one of various other variations. This makes it much more powerful than free-text searches.
 
+>**Version 2.1.1** has no changes of its own. It depends on Pixata.Extensions 2.26.1, which has updated dependencies.
+
 >**Version 2.1.0** adds three things...
 >- `FindSimilarWithScores()`, which gives each match with a score from 0 to 1 for how close it is, so you can only accept a match that's close enough, or that's clearly closer than the next. See [scores](#scores) (#171)
 >- `SimilarEntityChooserOptions.EuropeanCompanyNameWords`, the legal forms of European companies (GmbH, AG, SARL, BV and so on), to use alongside `CompanyNameWords`. See [options](#options) (#169)

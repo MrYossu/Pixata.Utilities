@@ -294,7 +294,7 @@ public class PixataGridExport_Tests {
   public void ExcelExportCommand_WithoutTheSettings_SaysWhatIsMissing() {
     IRenderedComponent<PixataGrid<Person>> grid = Render();
 
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => grid.InvokeAsync(() => grid.Instance.Command("ExcelExport", default)).GetAwaiter().GetResult());
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => grid.InvokeAsync(() => grid.Instance.Command("ExcelExport", default)).GetAwaiter().GetResult());
 
     StringAssert.Contains(ex.Message, "Pixata.Blazor.Grid.Excel");
   }

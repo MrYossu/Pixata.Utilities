@@ -304,7 +304,7 @@ public class TabStrip_Tests {
   [TestMethod]
   public void Tab_OutsideATabStrip_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<System.InvalidOperationException>(() => context.Render<PixataTab>(p => p.Add(c => c.Title, "Lost")));
+    Assert.ThrowsExactly<System.InvalidOperationException>(() => context.Render<PixataTab>(p => p.Add(c => c.Title, "Lost")));
   }
 
   [TestMethod]

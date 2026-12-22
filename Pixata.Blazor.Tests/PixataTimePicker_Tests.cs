@@ -178,7 +178,7 @@ public class PixataTimePicker_Tests {
 
   [TestMethod]
   public void DateOnly_Throws() {
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataTimePicker<DateOnly>>());
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataTimePicker<DateOnly>>());
 
     StringAssert.Contains(ex.Message, "TimeOnly");
   }

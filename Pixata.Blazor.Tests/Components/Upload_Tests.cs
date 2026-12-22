@@ -302,7 +302,7 @@ public class Upload_Tests {
     await browser.Pick(cut, ("hello.txt", 5));
     Stream stream = cut.Instance.CurrentFiles[0].OpenReadStream();
     await stream.DisposeAsync();
-    await Assert.ThrowsExceptionAsync<ObjectDisposedException>(async () => await stream.ReadAsync(new byte[10]));
+    await Assert.ThrowsExactlyAsync<ObjectDisposedException>(async () => await stream.ReadAsync(new byte[10]));
     Assert.AreEqual(0, browser.Calls("getFile").Count);
   }
 
@@ -314,7 +314,7 @@ public class Upload_Tests {
     Stream stream = cut.Instance.CurrentFiles[0].Stream!;
     Assert.IsFalse(stream.CanSeek);
     Assert.AreEqual(5, stream.Length);
-    Assert.ThrowsException<NotSupportedException>(() => stream.ReadByte());
+    Assert.ThrowsExactly<NotSupportedException>(() => stream.ReadByte());
   }
 
   [TestMethod]
@@ -322,7 +322,7 @@ public class Upload_Tests {
     using Browser browser = new();
     IRenderedComponent<PixataFileSelect> cut = browser.Context.Render<PixataFileSelect>();
     await browser.Pick(cut, ("big.pdf", 600000));
-    Assert.ThrowsException<IOException>(() => cut.Instance.CurrentFiles[0].OpenReadStream());
+    Assert.ThrowsExactly<IOException>(() => cut.Instance.CurrentFiles[0].OpenReadStream());
     Assert.IsNotNull(cut.Instance.CurrentFiles[0].OpenReadStream(1000000));
   }
 
@@ -335,7 +335,7 @@ public class Upload_Tests {
     Assert.AreEqual(".pdf", file.Extension);
     Assert.IsFalse(string.IsNullOrEmpty(file.Id));
     Assert.IsNull(file.Stream);
-    Assert.ThrowsException<InvalidOperationException>(() => file.OpenReadStream());
+    Assert.ThrowsExactly<InvalidOperationException>(() => file.OpenReadStream());
     Assert.AreEqual("2.00 MB", cut.Find(".pixata-blazor-upload-file-size").TextContent);
     Assert.IsNotNull(cut.Find("li .pixata-blazor-svg-icon-file-pdf"));
   }
@@ -654,7 +654,7 @@ public class Upload_Tests {
     using Browser browser = new();
     IRenderedComponent<PixataUpload> cut = browser.Context.Render<PixataUpload>(p => p.Add(c => c.AutoUpload, false));
     await browser.Pick(cut, ("a.txt", 10));
-    await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => cut.InvokeAsync(() => cut.Instance.UploadFiles()));
+    await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => cut.InvokeAsync(() => cut.Instance.UploadFiles()));
   }
 
   // ---------- Cancelling, pausing and resuming ----------
@@ -745,7 +745,7 @@ public class Upload_Tests {
   [TestMethod]
   public void ChunkSettings_OutsideAnUpload_Throws() {
     using Browser browser = new();
-    Assert.ThrowsException<InvalidOperationException>(() => browser.Context.Render<PixataUploadChunkSettings>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => browser.Context.Render<PixataUploadChunkSettings>());
   }
 
   // ---------- Removing uploaded files ----------

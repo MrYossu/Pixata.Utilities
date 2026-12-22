@@ -283,7 +283,7 @@ public class PixataNumericTextBox_Tests {
 
   [TestMethod]
   public void UnsupportedType_Throws() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataNumericTextBox<string>>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataNumericTextBox<string>>());
 
   [TestMethod]
   public void InAnEditForm_ShowsValidationErrorsAsInvalid() {

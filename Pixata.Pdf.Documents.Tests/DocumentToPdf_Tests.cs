@@ -25,7 +25,7 @@ public class DocumentToPdf_Tests {
 
   // ---------- The formats ----------
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("cv.docx")]
   [DataRow("cv.rtf")]
   [DataRow("cv.html")]
@@ -40,7 +40,7 @@ public class DocumentToPdf_Tests {
     Assert.AreEqual("References\nAvailable on request.", pages[1]);
   }
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("cv.docx")]
   [DataRow("cv.rtf")]
   [DataRow("cv.html")]
@@ -75,7 +75,7 @@ public class DocumentToPdf_Tests {
     Assert.AreEqual(image.BoundingBox.Width / 2, image.BoundingBox.Height, .5);
   }
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("cv.txt")]
   [DataRow("cv-windows-1252.txt")]
   public void Convert_Text_KeepsEachLine(string fileName) {
@@ -130,7 +130,7 @@ public class DocumentToPdf_Tests {
 
   // ---------- What's in the file counts for more than its name ----------
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("cv.docx", "CV.DOC")]
   [DataRow("cv.rtf", "cv.doc")]
   [DataRow("cv.html", "cv.doc")]
@@ -152,27 +152,27 @@ public class DocumentToPdf_Tests {
 
   // ---------- Files that can't be converted ----------
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("cv.doc", "cv.doc", "Word 97-2003 documents (.doc) can't be converted. Open it in Word and save it as a Word document (.docx)")]
   [DataRow("cv.doc", "cv.docx", "The Word document is protected with a password, so it can't be read")]
   [DataRow("cv.html", "cv.docx", "The file isn't a Word document. It may be damaged, or have the wrong name")]
   [DataRow("cv.txt", "cv.rtf", "The file isn't an RTF document, as it doesn't start with {\\rtf")]
   public void Convert_TheWrongKindOfFile_SaysWhy(string testFile, string fileName, string message) {
-    DocumentToPdfException ex = Assert.ThrowsException<DocumentToPdfException>(() => DocumentToPdf.Convert(TestFile(testFile), fileName));
+    DocumentToPdfException ex = Assert.ThrowsExactly<DocumentToPdfException>(() => DocumentToPdf.Convert(TestFile(testFile), fileName));
 
     Assert.AreEqual(message, ex.Message);
   }
 
   [TestMethod]
   public void Convert_AnEmptyFile_Throws() {
-    DocumentToPdfException ex = Assert.ThrowsException<DocumentToPdfException>(() => DocumentToPdf.Convert([], "cv.docx"));
+    DocumentToPdfException ex = Assert.ThrowsExactly<DocumentToPdfException>(() => DocumentToPdf.Convert([], "cv.docx"));
 
     Assert.AreEqual("The file is empty", ex.Message);
   }
 
   [TestMethod]
   public void Convert_AnUnknownKindOfFile_SaysWhatCanBeConverted() {
-    DocumentToPdfException ex = Assert.ThrowsException<DocumentToPdfException>(() => DocumentToPdf.Convert(Bytes("a,b\n1,2"), "data.csv"));
+    DocumentToPdfException ex = Assert.ThrowsExactly<DocumentToPdfException>(() => DocumentToPdf.Convert(Bytes("a,b\n1,2"), "data.csv"));
 
     Assert.AreEqual(".csv files can't be converted. Only .docx, .docm, .dotx, .dotm, .rtf, .html, .htm, .txt, .png, .jpg, .jpeg and .pdf files can", ex.Message);
   }
@@ -181,7 +181,7 @@ public class DocumentToPdf_Tests {
   public void Convert_ADamagedWordDocument_Throws() {
     byte[] file = TestFile("cv.docx");
 
-    DocumentToPdfException ex = Assert.ThrowsException<DocumentToPdfException>(() => DocumentToPdf.Convert(file[..(file.Length / 2)], "cv.docx"));
+    DocumentToPdfException ex = Assert.ThrowsExactly<DocumentToPdfException>(() => DocumentToPdf.Convert(file[..(file.Length / 2)], "cv.docx"));
 
     StringAssert.StartsWith(ex.Message, "The Word document couldn't be read. It may be damaged.");
   }
@@ -190,16 +190,16 @@ public class DocumentToPdf_Tests {
   public void Convert_ADamagedPicture_Throws() {
     byte[] file = TestFile("logo.png")[..12];
 
-    DocumentToPdfException ex = Assert.ThrowsException<DocumentToPdfException>(() => DocumentToPdf.Convert(file, "logo.png"));
+    DocumentToPdfException ex = Assert.ThrowsExactly<DocumentToPdfException>(() => DocumentToPdf.Convert(file, "logo.png"));
 
     Assert.AreEqual("The picture couldn't be read. It may be damaged, or not really a PNG or JPEG", ex.Message);
   }
 
   [TestMethod]
   public void Convert_APageWithNoWidth_Throws() =>
-    Assert.ThrowsException<ArgumentOutOfRangeException>(() => DocumentToPdf.Convert(TestFile("cv.txt"), "cv.txt", new() { PageWidthMm = 0 }));
+    Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => DocumentToPdf.Convert(TestFile("cv.txt"), "cv.txt", new() { PageWidthMm = 0 }));
 
-  [DataTestMethod]
+  [TestMethod]
   [DataRow("CV.DOCX", true)]
   [DataRow("cv.dotx", true)]
   [DataRow("docx", true)]

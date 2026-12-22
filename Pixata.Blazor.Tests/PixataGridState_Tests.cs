@@ -278,7 +278,7 @@ public class PixataGridState_Tests {
 
   [TestMethod]
   public void StorageKey_WithoutLocalStorage_SaysWhatIsMissing() {
-    InvalidOperationException ex = Assert.ThrowsException<InvalidOperationException>(() => Render(p => p.Add(g => g.StorageKey, "people")));
+    InvalidOperationException ex = Assert.ThrowsExactly<InvalidOperationException>(() => Render(p => p.Add(g => g.StorageKey, "people")));
 
     StringAssert.Contains(ex.Message, "AddPixataBlazor");
   }

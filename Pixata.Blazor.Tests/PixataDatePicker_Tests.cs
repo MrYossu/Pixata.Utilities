@@ -326,7 +326,7 @@ public class PixataDatePicker_Tests {
 
   [TestMethod]
   public void DateInput_OtherTypes_Throw() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataDateInput<string>>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataDateInput<string>>());
 
   [TestMethod]
   public void DateInput_OnChange_FiresOnBlurOnlyWhenTheValueChanged() {

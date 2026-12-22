@@ -65,11 +65,11 @@ public class GridQueryExtensions_Tests {
 
   [TestMethod]
   public void FieldAccessor_BadPath_ThrowsWithTheWholePathInTheMessage() {
-    ArgumentException ex = Assert.ThrowsException<ArgumentException>(() => FieldAccessor.Getter<Person>("Address.Town"));
+    ArgumentException ex = Assert.ThrowsExactly<ArgumentException>(() => FieldAccessor.Getter<Person>("Address.Town"));
 
     StringAssert.Contains(ex.Message, "'Address.Town'");
-    Assert.ThrowsException<ArgumentException>(() => FieldAccessor.Getter<Person>("name"));
-    Assert.ThrowsException<ArgumentException>(() => FieldAccessor.Getter<Person>(""));
+    Assert.ThrowsExactly<ArgumentException>(() => FieldAccessor.Getter<Person>("name"));
+    Assert.ThrowsExactly<ArgumentException>(() => FieldAccessor.Getter<Person>(""));
   }
 
   [TestMethod]

@@ -357,9 +357,9 @@ public class Scheduler_Engine_Tests {
 
   [TestMethod]
   public void Fields_Validate_NamesTheParameterToSet() {
-    InvalidOperationException missingTitle = Assert.ThrowsException<InvalidOperationException>(() => new PixataSchedulerItemFields().Validate(new NoTitle()));
+    InvalidOperationException missingTitle = Assert.ThrowsExactly<InvalidOperationException>(() => new PixataSchedulerItemFields().Validate(new NoTitle()));
     StringAssert.Contains(missingTitle.Message, "TitleField");
-    InvalidOperationException missingId = Assert.ThrowsException<InvalidOperationException>(() => new PixataSchedulerItemFields { Id = "Key" }.Validate(new Appointment()));
+    InvalidOperationException missingId = Assert.ThrowsExactly<InvalidOperationException>(() => new PixataSchedulerItemFields { Id = "Key" }.Validate(new Appointment()));
     StringAssert.Contains(missingId.Message, "IdField");
   }
 

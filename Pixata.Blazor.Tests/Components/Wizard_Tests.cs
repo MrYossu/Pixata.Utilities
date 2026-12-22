@@ -383,7 +383,7 @@ public class Wizard_Tests {
   [TestMethod]
   public void StepperStep_OutsideAStepper_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataStepperStep>(p => p.Add(c => c.Label, "Lost")));
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataStepperStep>(p => p.Add(c => c.Label, "Lost")));
   }
 
   #endregion
@@ -854,7 +854,7 @@ public class Wizard_Tests {
   [TestMethod]
   public void WizardStep_OutsideAWizard_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataWizardStep>(p => p.Add(c => c.Label, "Lost")));
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataWizardStep>(p => p.Add(c => c.Label, "Lost")));
   }
 
   [TestMethod]

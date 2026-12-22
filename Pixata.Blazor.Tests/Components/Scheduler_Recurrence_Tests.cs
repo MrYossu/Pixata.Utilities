@@ -76,7 +76,7 @@ public class Scheduler_Recurrence_Tests {
   [DataRow("FREQ=DAILY;BYHOUR=9")]
   [DataRow("FREQ=DAILY;nonsense")]
   public void Parse_RejectsBadRules(string rule) {
-    Assert.ThrowsException<FormatException>(() => PixataRecurrenceRule.Parse(rule));
+    Assert.ThrowsExactly<FormatException>(() => PixataRecurrenceRule.Parse(rule));
     Assert.IsFalse(PixataRecurrenceRule.TryParse(rule, out PixataRecurrenceRule? result));
     Assert.IsNull(result);
   }

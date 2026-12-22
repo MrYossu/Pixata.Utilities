@@ -22,7 +22,7 @@ public class SimilarEntityChooser_Tests {
   [DataRow("OneGiv Services Ltd")]
   [DataRow("Insight Business Management")]
   [DataRow("CDM Cavendish Ltd")]
-  [DataTestMethod]
+  [TestMethod]
   public void SimilarEntityChooser_OneCommonWord_DoesNotMatch(string search) {
     Assert.AreEqual(0, FindSimilar(["Advanced Business Ventures Ltd"], search).Count);
     Assert.AreEqual(0, FindSimilar(["Advanced Business Ventures Ltd"], search, CompanyOptions).Count);
@@ -57,14 +57,14 @@ public class SimilarEntityChooser_Tests {
   [DataRow("Café Rouge", "cafe rouge")]
   [DataRow("Smith-Jones", "Smith Jones")]
   [DataRow("O'Brien", "obrien")]
-  [DataTestMethod]
+  [TestMethod]
   public void SimilarEntityChooser_CloseWords_Match(string name, string search) =>
     CollectionAssert.AreEqual(new[] { name }, FindSimilar([name], search));
 
   [DataRow("Marketing", "Mark")]
   [DataRow("Application", "Apple")]
   [DataRow("Jones Marketing", "Mark Jones")]
-  [DataTestMethod]
+  [TestMethod]
   public void SimilarEntityChooser_DifferentWords_DoNotMatch(string name, string search) =>
     Assert.AreEqual(0, FindSimilar([name], search).Count);
 
@@ -101,7 +101,7 @@ public class SimilarEntityChooser_Tests {
   [DataRow("")]
   [DataRow("   ")]
   [DataRow("-- & --")]
-  [DataTestMethod]
+  [TestMethod]
   public void SimilarEntityChooser_NoWords_FindsNothing(string search) =>
     Assert.AreEqual(0, FindSimilar(["Acme"], search).Count);
 
@@ -175,7 +175,7 @@ public class SimilarEntityChooser_Tests {
   [DataRow("Van Dijk B.V.", "Van Dijk NV")]
   [DataRow("Rossi S.p.A.", "Rossi Srl")]
   [DataRow("Weber & Schulz e.K.", "Weber und Schulz")]
-  [DataTestMethod]
+  [TestMethod]
   public void SimilarEntityChooser_EuropeanCompanyNameWords_AreLeftOut(string name, string search) {
     Assert.AreEqual(0, FindSimilar([name], search, CompanyOptions).Count);
     CollectionAssert.AreEqual(new[] { name }, FindSimilar([name], search, EuropeanOptions));

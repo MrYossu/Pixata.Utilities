@@ -46,7 +46,7 @@ public class Common_Tests {
 
   [TestMethod]
   public void PixataFieldReader_MissingField_Throws() =>
-    Assert.ThrowsException<InvalidOperationException>(() => PixataFieldReader.GetValue(new Person(1, "Fred", null), "Nmae"));
+    Assert.ThrowsExactly<InvalidOperationException>(() => PixataFieldReader.GetValue(new Person(1, "Fred", null), "Nmae"));
 
   [TestMethod]
   public void PixataFieldReader_GetValueOfT_Converts() =>

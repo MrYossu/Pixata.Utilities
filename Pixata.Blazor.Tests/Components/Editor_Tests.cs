@@ -565,7 +565,7 @@ public class Editor_Tests {
   [TestMethod]
   public void CustomToolTemplate_OutsideAnEditor_Throws() {
     using BunitContext context = PixataTestContext.Create();
-    Assert.ThrowsException<InvalidOperationException>(() => context.Render<PixataEditorCustomToolTemplate>(p => p.Add(c => c.Name, "Mine")));
+    Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PixataEditorCustomToolTemplate>(p => p.Add(c => c.Name, "Mine")));
   }
 
   [TestMethod]

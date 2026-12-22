@@ -46,7 +46,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(38, "th", false)]
     [DataRow(39, "th", false)]
     [DataRow(40, "th", false)]
-    [DataTestMethod]
+    [TestMethod]
     public void NumberExtensionMethods_OrdinalSuffix_IncludeNumber_False(int n, string suffix, bool includeNumber) =>
       Assert.AreEqual(suffix, n.OrdinalSuffix(includeNumber));
 
@@ -90,7 +90,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(38, "38th")]
     [DataRow(39, "39th")]
     [DataRow(40, "40th")]
-    [DataTestMethod]
+    [TestMethod]
     public void NumberExtensionMethods_OrdinalSuffix_DoNotIncludeNumber_False(int n, string suffix) =>
       Assert.AreEqual(suffix, n.OrdinalSuffix());
 
@@ -154,7 +154,7 @@ namespace Pixata.Extensions.Tests {
     [DataRow(10, 100, 1, "10%")]
     [DataRow(17.5, 100, 0, "18%")]
     [DataRow(17.5, 100, 1, "17.5%")]
-    [DataTestMethod]
+    [TestMethod]
     public void NumberExtensionMethods_ToPercentageString(double qty, double max, int digits, string result) =>
       Assert.AreEqual(result, qty.ToPercentageString(max, digits));
 

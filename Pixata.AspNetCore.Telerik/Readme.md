@@ -10,6 +10,8 @@ Install this one in your **server** project, and `Pixata.Blazor.TelerikComponent
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.AspNetCore.Telerik/) is available for this project.
 
+>**Version 3.0.0** references Telerik.UI.for.Blazor 16.1.0 rather than 15.0.1, to match version 16.1.0 of Pixata.Blazor.TelerikComponents. If your app is still on Telerik 15, stay on version 2.0.2 until you upgrade. It also updates EF Core to 10.0.16 (8.0.34 for .NET 8) and `Microsoft.Data.SqlClient` to 6.1.8. The API is unchanged.
+
 >**Version 2.0.0** references Telerik.UI.for.Blazor 15.0.1 (from nuget.org) rather than 12.3.0, to match version 15.0.0 of Pixata.Blazor.TelerikComponents. The API is unchanged. If your app is still on Telerik 12, stay on version 1.0.2 until you upgrade.
 
 >**Version 2.0.1** references a patched version of `System.Security.Cryptography.Pkcs`, as the one pulled in transitively had known vulnerabilities ([GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx), [GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7)). No code changes.

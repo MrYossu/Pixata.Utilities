@@ -8,6 +8,8 @@ It's written in .NET alone, with no Chromium, Office, LibreOffice or other nativ
 
 A [Nuget package](https://www.nuget.org/packages/Pixata.Pdf.Documents/) is available for this project.
 
+>**Version 1.0.1** updates AngleSharp to 1.11.3 and DocumentFormat.OpenXml to 3.5.1. No code changes.
+
 >**Version 1.0.0** is the first version, with `DocumentToPdf`, which turns Word, RTF, HTML, text and pictures into PDFs. It replaces Telerik Document Processing's Flow format providers for this (#194)
 
 ## Converting a document

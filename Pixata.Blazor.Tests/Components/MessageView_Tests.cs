@@ -35,7 +35,7 @@ public class MessageView_Tests {
 
   [DataRow(true, "pixata-alert-danger")]
   [DataRow(false, "pixata-alert-success")]
-  [DataTestMethod]
+  [TestMethod]
   public void MessageView_Error_ChoosesBetweenDangerAndSuccess(bool error, string alertClass) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<MessageView> cut = context.Render<MessageView>(p => p
@@ -49,7 +49,7 @@ public class MessageView_Tests {
   [DataRow(NotificationType.Warning, "pixata-alert-warning")]
   [DataRow(NotificationType.Info, "pixata-alert-info")]
   [DataRow(NotificationType.General, "pixata-alert-secondary")]
-  [DataTestMethod]
+  [TestMethod]
   public void MessageView_Type_SetsTheColourAndOverridesError(NotificationType type, string alertClass) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<MessageView> cut = context.Render<MessageView>(p => p
@@ -73,7 +73,7 @@ public class MessageView_Tests {
   [DataRow(NotificationType.Success, "pixata-alert-success")]
   [DataRow(NotificationType.Warning, "pixata-alert-warning")]
   [DataRow(NotificationType.Error, "pixata-alert-danger")]
-  [DataTestMethod]
+  [TestMethod]
   public void ApiResponseView_Notify_ShowsTheMessageInTheColourForItsType(NotificationType type, string alertClass) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<ApiResponseView<string>> cut = RenderView(context);
@@ -132,7 +132,7 @@ public class MessageView_Tests {
   [DataRow("Oops ---> <img src=x onerror=alert(1)>")]
   [DataRow("Oops --!> <img src=x onerror=alert(1)>")]
   [DataRow("Oops <!-- --> <img src=x onerror=alert(1)>")]
-  [DataTestMethod]
+  [TestMethod]
   public void ApiResponseViewConfig_Failure_KeepsTheMessageInsideTheComment(string message) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<ContainerFragment> cut = context.Render<ContainerFragment>(p => p.Add(c => c.Content, ApiResponseViewConfig.Failure(message)));
@@ -145,7 +145,7 @@ public class MessageView_Tests {
   [DataRow("Timeout expired", "Timeout expired")]
   [DataRow("Oops --> here", "Oops - -> here")]
   [DataRow("Oops ---> here", "Oops - - -> here")]
-  [DataTestMethod]
+  [TestMethod]
   public void ApiResponseViewConfig_Failure_PutsTheMessageInTheCommentWithASpaceBetweenHyphens(string message, string inComment) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<ContainerFragment> cut = context.Render<ContainerFragment>(p => p.Add(c => c.Content, ApiResponseViewConfig.Failure(message)));

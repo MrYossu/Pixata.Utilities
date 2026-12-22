@@ -286,7 +286,7 @@ public class Dialogs_Tests {
   public async Task PixataDialogFactory_NoHost_ThrowsAClearException() {
     using BunitContext context = PixataTestContext.Create();
     PixataDialogFactory factory = context.Services.GetRequiredService<PixataDialogFactory>();
-    InvalidOperationException ex = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => factory.AlertAsync("Saved"));
+    InvalidOperationException ex = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => factory.AlertAsync("Saved"));
     StringAssert.Contains(ex.Message, "<PixataDialogHost />");
   }
 
@@ -295,7 +295,7 @@ public class Dialogs_Tests {
     BunitContext context = PixataTestContext.Create();
     (IRenderedComponent<PixataDialogHost> _, PixataDialogFactory factory) = RenderHost(context);
     await context.DisposeComponentsAsync();
-    await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => factory.ConfirmAsync("Sure?"));
+    await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => factory.ConfirmAsync("Sure?"));
     await context.DisposeAsync();
   }
 

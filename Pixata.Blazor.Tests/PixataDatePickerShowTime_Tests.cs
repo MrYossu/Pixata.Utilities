@@ -198,7 +198,7 @@ public class PixataDatePickerShowTime_Tests {
 
   [TestMethod]
   public void ShowTimeWithDateOnly_Throws() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataDatePicker<DateOnly>>(p => p.Add(c => c.ShowTime, true)));
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataDatePicker<DateOnly>>(p => p.Add(c => c.ShowTime, true)));
 
   [TestMethod]
   public void Opening_ScrollsTheSelectedTimesIntoView() {

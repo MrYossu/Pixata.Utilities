@@ -16,7 +16,7 @@ public class Confirm_Tests {
 
   [DataRow(false)]
   [DataRow(true)]
-  [DataTestMethod]
+  [TestMethod]
   public void Confirm_Display_OpensWithOrWithoutContent(bool hasContent) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<ConfirmPage> cut = context.Render<ConfirmPage>(p => p.Add(c => c.HasContent, hasContent));
@@ -28,7 +28,7 @@ public class Confirm_Tests {
 
   [DataRow(false)]
   [DataRow(true)]
-  [DataTestMethod]
+  [TestMethod]
   public void Confirm_ButtonClicked_ClosesAndRaisesOnClicked(bool yes) {
     using BunitContext context = PixataTestContext.Create();
     IRenderedComponent<ConfirmPage> cut = context.Render<ConfirmPage>();

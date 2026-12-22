@@ -376,7 +376,7 @@ public class PixataDateRangePicker_Tests {
 
   [TestMethod]
   public void Picker_OtherTypes_Throw() =>
-    Assert.ThrowsException<InvalidOperationException>(() => _ctx.Render<PixataDateRangePicker<string>>());
+    Assert.ThrowsExactly<InvalidOperationException>(() => _ctx.Render<PixataDateRangePicker<string>>());
 
   private class Booking {
     public DateTime? From { get; set; }
