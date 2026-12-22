@@ -4157,7 +4157,7 @@ fieldset:disabled :is(.pixata-blazor-numerictextbox, .pixata-blazor-dateinput, .
   --pixata-blazor-button-color: var(--pixata-blazor-base-color);
   --pixata-blazor-button-border-color: var(--pixata-blazor-border-color);
   --pixata-blazor-button-accent: var(--pixata-blazor-text-color);
-  --pixata-blazor-button-on-accent: #fff;
+  --pixata-blazor-button-on-accent: var(--pixata-blazor-surface-bg);
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;

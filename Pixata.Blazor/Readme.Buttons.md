@@ -358,4 +358,4 @@ The menu's look comes from these custom properties, which you can override on `:
 | `--pixata-blazor-button-menu-item-focus-ring` | An inset 2px grey ring | The focus ring on the focused item, when using the keyboard |
 | `--pixata-blazor-splitbutton-arrow-touch-width` | `2.75rem` | The width of a split button's arrow on touch screens |
 
-The button colours, the popup's border, shadow and corners, and the touch-screen sizes come from the shared `--pixata-blazor-*` variables at the start of the components section of `pixata.css`, such as `--pixata-blazor-primary`, `--pixata-blazor-popup-shadow` and `--pixata-blazor-touch-target`.
+The button colours, the popup's border, shadow and corners, and the touch-screen sizes come from the shared `--pixata-blazor-*` variables at the start of the components section of `pixata.css`, such as `--pixata-blazor-primary`, `--pixata-blazor-popup-shadow` and `--pixata-blazor-touch-target`. An outline button in the base colour is filled with `--pixata-blazor-text-color` when the mouse is over it, and its label changes to `--pixata-blazor-surface-bg`, so a dark theme should set both.
