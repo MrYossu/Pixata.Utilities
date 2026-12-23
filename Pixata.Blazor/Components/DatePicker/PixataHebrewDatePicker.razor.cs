@@ -13,8 +13,8 @@ namespace Pixata.Blazor.Components;
 
 /// <summary>
 /// A replacement for Pixata.Blazor.TelerikComponents' <c>TelerikHebrewDatePicker</c>, with the same parameters. The calendar
-/// shows Gregorian months, with the Hebrew date under each day (<see cref="ShowSecondaryDates"/>), and can shade Shabbos and
-/// Yom Tov, other non-working days and bank holidays, each in its own colour, with a tooltip naming the day. The text box
+/// shows Gregorian months, or Hebrew ones (<see cref="GregorianPrimary"/>), with the date in the other calendar under each day
+/// (<see cref="ShowSecondaryDates"/>), and can shade Shabbos and Yom Tov, other non-working days and bank holidays, each in its own colour, with a tooltip naming the day. The text box
 /// shows the Hebrew date, the Gregorian date or both (<see cref="InputDisplay"/>). Binds to a <see cref="DateTime"/> or a
 /// <see cref="DateOnly"/>, or a nullable one
 /// </summary>
@@ -47,20 +47,22 @@ public partial class PixataHebrewDatePicker<TValue> {
   public string? Width { get; set; } = "320px";
 
   /// <summary>
-  /// Shows the Hebrew date (in Hebrew letters) under each day in the calendar
+  /// Shows the day in the other calendar under each day: the Hebrew day (in Hebrew letters), or the Gregorian one when
+  /// <see cref="GregorianPrimary"/> is false
   /// </summary>
   [Parameter]
   public bool ShowSecondaryDates { get; set; }
 
   /// <summary>
-  /// Shows the Hebrew dates under the days in brackets
+  /// Shows the dates under the days in brackets
   /// </summary>
   [Parameter]
   public bool ShowSecondaryDatesInBrackets { get; set; }
 
   /// <summary>
-  /// The calendar always shows Gregorian months, with the Gregorian date as the main one, so this can only be true. It is
-  /// here so pages moving from <c>TelerikHebrewDatePicker</c> with <c>GregorianPrimary="true"</c> don't need changing
+  /// Whether the calendar shows Gregorian months, with the Gregorian date as the main one in each day (the default), or Hebrew
+  /// months, laid out right to left, with the Hebrew date as the main one. The text box is set separately, with
+  /// <see cref="InputDisplay"/>. Unlike in <c>TelerikHebrewDatePicker</c>, it defaults to true
   /// </summary>
   [Parameter]
   public bool GregorianPrimary { get; set; } = true;
@@ -303,6 +305,17 @@ public partial class PixataHebrewDatePicker<TValue> {
   private string? WidthStyle =>
     string.IsNullOrWhiteSpace(Width) ? null : $"width: {Width}";
 
+  // The months of the other calendar that the month shown spans, for the line above the calendar
+  private string SecondaryMonths {
+    get {
+      if (GregorianPrimary) {
+        return PixataHebrewDates.MonthsOf(_calendarDate.Year, _calendarDate.Month);
+      }
+      (int year, int month, _) = PixataHebrewDates.ToNearestHebrewDate(_calendarDate);
+      return PixataHebrewDates.GregorianMonthsOf(year, month);
+    }
+  }
+
   private string Gregorian(DateTime date) =>
     date.ToString(GregorianFormat, CultureInfo.CurrentCulture);
 
@@ -314,9 +327,6 @@ public partial class PixataHebrewDatePicker<TValue> {
 
   protected override void OnParametersSet() {
     base.OnParametersSet();
-    if (!GregorianPrimary) {
-      throw new NotSupportedException("PixataHebrewDatePicker always shows Gregorian months, so GregorianPrimary can't be false. Remove it, or set it to true");
-    }
     // A new value from the page replaces anything typed, as its text is drawn in the box
     if (!EqualityComparer<TValue>.Default.Equals(Value, _lastValue)) {
       _lastValue = Value;
@@ -339,14 +349,14 @@ public partial class PixataHebrewDatePicker<TValue> {
   }
 
   /// <summary>
-  /// How the calendar shows a day: shaded for the kinds of day wanted, with a tooltip and the Hebrew date under it
+  /// How the calendar shows a day: shaded for the kinds of day wanted, with a tooltip and the date in the other calendar under it
   /// </summary>
   private PixataCalendarDayInfo? DayInfo(DateTime date) {
     if (!PixataHebrewDates.IsSupported(date)) {
       return null;
     }
     PixataHebrewDayType type = PixataHebrewDates.DayType(date, IncludeShabbosOrYomTov, IncludeOtherNonWorkDays, IncludeBankHolidays, ClashPriority);
-    string letters = PixataHebrewDates.DayInLetters(date);
+    string secondary = GregorianPrimary ? PixataHebrewDates.DayInLetters(date) : date.Day.ToString(CultureInfo.CurrentCulture);
     return new() {
       BackgroundColour = type switch {
         PixataHebrewDayType.ShabbosOrYomTov => ShabbosOrYomTovBgColour,
@@ -361,7 +371,7 @@ public partial class PixataHebrewDatePicker<TValue> {
         _ => null
       },
       Title = ShowTooltips ? Tooltip(date) : null,
-      SecondaryText = ShowSecondaryDates ? ShowSecondaryDatesInBrackets ? $"({letters})" : letters : null
+      SecondaryText = ShowSecondaryDates ? ShowSecondaryDatesInBrackets ? $"({secondary})" : secondary : null
     };
   }
 

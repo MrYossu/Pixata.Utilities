@@ -573,8 +573,115 @@ public class PixataHebrewDatePicker_Tests {
   }
 
   [TestMethod]
-  public void HebrewDatePicker_GregorianPrimaryFalse_Throws() =>
-    Assert.ThrowsExactly<NotSupportedException>(() => _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p.Add(c => c.GregorianPrimary, false)));
+  public void HebrewDatePicker_HebrewPrimary_ShowsAHebrewMonth() {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(new(2026, 9, 14));
+    Assert.AreEqual("תשרי 5787", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    Assert.AreEqual("September 2026 / October 2026", picker.Find(".pixata-blazor-hebrewdatepicker-months").TextContent);
+    Assert.AreEqual("rtl", picker.Find("table").GetAttribute("dir"));
+    Assert.AreEqual("אבגדהוש", string.Concat(picker.FindAll("th").Select(th => th.TextContent)));
+    IElement[] days = [.. picker.FindAll("td.pixata-blazor-calendar-td:not(.pixata-blazor-calendar-other-month)")];
+    Assert.AreEqual(30, days.Length);
+    // Rosh Hashana, on a Shabbos, so at the end of the first week
+    Assert.AreEqual("א׳", days[0].QuerySelector(".pixata-blazor-calendar-day-text")!.TextContent);
+    Assert.AreEqual("12", days[0].QuerySelector(".pixata-blazor-calendar-secondary")!.TextContent);
+    Assert.AreEqual(6, days[0].Index());
+    Assert.AreEqual("ג׳", picker.Find(".pixata-blazor-calendar-selected .pixata-blazor-calendar-day-text").TextContent);
+  }
+
+  [TestMethod]
+  public void HebrewDatePicker_HebrewPrimary_PickingADaySetsTheGregorianValue() {
+    DateTime value = new(2026, 9, 14);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(value, v => value = v);
+    picker.FindAll("td.pixata-blazor-calendar-td:not(.pixata-blazor-calendar-other-month)")[9].Click();
+    // Yom Kippur
+    Assert.AreEqual(new(2026, 9, 21), value);
+  }
+
+  [TestMethod]
+  public void HebrewDatePicker_HebrewPrimary_NextAndPreviousMoveByHebrewMonths() {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(new(2026, 9, 14));
+    picker.Find(".pixata-blazor-calendar-nav-prev").Click();
+    Assert.AreEqual("אלול 5786", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    for (int i = 0; i < 6; i++) {
+      picker.Find(".pixata-blazor-calendar-nav-next").Click();
+    }
+    Assert.AreEqual("אדר א 5787", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+  }
+
+  [TestMethod]
+  public void HebrewDatePicker_HebrewPrimary_GoesUpToTheYearAndDecade() {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(new(2026, 9, 14));
+    picker.Find(".pixata-blazor-calendar-title").Click();
+    Assert.AreEqual("5787", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    Assert.AreEqual(13, picker.FindAll("td:not(.pixata-blazor-calendar-empty)").Count);
+    picker.Find(".pixata-blazor-calendar-title").Click();
+    Assert.AreEqual("5780 - 5789", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    picker.FindAll("td:not(.pixata-blazor-calendar-empty)")[6].Click();
+    Assert.AreEqual(12, picker.FindAll("td:not(.pixata-blazor-calendar-empty)").Count);
+    picker.FindAll("td:not(.pixata-blazor-calendar-empty)")[6].Click();
+    Assert.AreEqual("ניסן 5786", picker.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+  }
+
+  [TestMethod]
+  public void HebrewDatePicker_HebrewPrimary_YearDropdownKeepsTheMonth() {
+    // 15 Nissan in a leap year, when it's month 8, and then in one that isn't, when it's 7
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(new(2027, 4, 22), yearDropdown: true);
+    Assert.AreEqual("ניסן", picker.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    Assert.AreEqual("5787", picker.Find(".pixata-blazor-calendar-year-select").GetAttribute("value"));
+    picker.Find(".pixata-blazor-calendar-year-select").Change("5786");
+    Assert.AreEqual("ניסן", picker.Find(".pixata-blazor-calendar-month-name").TextContent.Trim());
+    Assert.AreEqual("5786", picker.Find(".pixata-blazor-calendar-year-select").GetAttribute("value"));
+  }
+
+  [TestMethod]
+  public async Task HebrewDatePicker_HebrewPrimary_LeftGoesToTheNextDay() {
+    DateTime value = new(2026, 9, 14);
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = HebrewPrimary(value, v => value = v);
+    await picker.Find("table").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowLeft" });
+    await picker.Find("table").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+    Assert.AreEqual(new(2026, 9, 15), value);
+  }
+
+  [TestMethod]
+  [DataRow("1583-01-01")]
+  [DataRow("2239-09-29")]
+  public async Task Calendar_HebrewMonths_CanBeUsedAtTheEndsOfTheRange(string text) {
+    DateTime date = DateTime.Parse(text, CultureInfo.InvariantCulture);
+    foreach (PixataCalendarView view in Enum.GetValues<PixataCalendarView>()) {
+      IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p
+        .Add(c => c.Value, date)
+        .Add(c => c.HebrewMonths, true)
+        .Add(c => c.View, view)
+        .Add(c => c.Views, 2)
+        .Add(c => c.Min, DateTime.MinValue)
+        .Add(c => c.Max, DateTime.MaxValue));
+      foreach (string key in new[] { "PageUp", "PageDown", "PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" }) {
+        await calendar.FindAll("table")[0].KeyDownAsync(new KeyboardEventArgs { Key = key });
+      }
+      Assert.AreEqual(2, calendar.FindAll("table").Count);
+    }
+  }
+
+  [TestMethod]
+  public void Calendar_HebrewMonthsChanged_ShowsTheOtherCalendar() {
+    IRenderedComponent<PixataCalendar> calendar = _ctx.Render<PixataCalendar>(p => p.Add(c => c.Value, new DateTime(2026, 9, 14)));
+    Assert.AreEqual("September 2026", calendar.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    calendar.Render(p => p.Add(c => c.HebrewMonths, true));
+    Assert.AreEqual("תשרי 5787", calendar.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+    calendar.Render(p => p.Add(c => c.HebrewMonths, false));
+    Assert.AreEqual("September 2026", calendar.Find(".pixata-blazor-calendar-title").TextContent.Trim());
+  }
+
+  private IRenderedComponent<PixataHebrewDatePicker<DateTime>> HebrewPrimary(DateTime value, Action<DateTime>? changed = null, bool yearDropdown = false) {
+    IRenderedComponent<PixataHebrewDatePicker<DateTime>> picker = _ctx.Render<PixataHebrewDatePicker<DateTime>>(p => p
+      .Add(c => c.Value, value)
+      .Add(c => c.ValueChanged, v => changed?.Invoke(v))
+      .Add(c => c.GregorianPrimary, false)
+      .Add(c => c.ShowSecondaryDates, true)
+      .Add(c => c.ShowYearDropdown, yearDropdown));
+    picker.Find(".pixata-blazor-datepicker-button").Click();
+    return picker;
+  }
 
   [TestMethod]
   public void HebrewDatePicker_OtherTypes_Throw() =>

@@ -1,7 +1,7 @@
 @namespace Pixata.Blazor.Components
 @using System.Globalization
 
-<div class="@DatePickerCss.Join("pixata-blazor-calendar", Views > 1 ? "pixata-blazor-calendar-multiview" : null, SelectionMode == PixataCalendarSelectionMode.Range ? "pixata-blazor-calendar-range" : null, SelectionMode == PixataCalendarSelectionMode.Range && RangeStart is not null && RangeEnd is not null ? "pixata-blazor-calendar-range-complete" : null, TodayPosition == PixataCalendarTodayPosition.Footer ? "pixata-blazor-calendar-with-footer" : null, Class)" id="@Id">
+<div class="@DatePickerCss.Join("pixata-blazor-calendar", Views > 1 ? "pixata-blazor-calendar-multiview" : null, SelectionMode == PixataCalendarSelectionMode.Range ? "pixata-blazor-calendar-range" : null, SelectionMode == PixataCalendarSelectionMode.Range && RangeStart is not null && RangeEnd is not null ? "pixata-blazor-calendar-range-complete" : null, TodayPosition == PixataCalendarTodayPosition.Footer ? "pixata-blazor-calendar-with-footer" : null, HebrewMonths ? "pixata-blazor-calendar-hebrew" : null, Class)" id="@Id">
   <div class="pixata-blazor-calendar-header">
     @if (YearDropdownShown) {
       @* The month name still goes up to the year view, to pick a month, and the year is picked from the list beside it *@
@@ -9,14 +9,15 @@
               class="pixata-blazor-button pixata-blazor-calendar-title pixata-blazor-calendar-month-name"
               title="@(_view == TopView ? null : TitleTooltip)"
               disabled="@(_view == TopView)"
+              lang="@TitleLanguage"
               @onclick="GoUp">
-        @Info.GetMonthName(_anchor.Month)
+        @MonthName(_anchor)
       </button>
       <select class="pixata-blazor-calendar-year-select"
               aria-label="Year"
-              value="@_anchor.Year.ToString(CultureInfo.InvariantCulture)"
+              value="@YearOf(_anchor).ToString(CultureInfo.InvariantCulture)"
               @onchange="ChangeYear">
-        @for (int year = Min.Year; year <= Max.Year; year++) {
+        @for (int year = YearOf(FirstDate); year <= YearOf(LastDate); year++) {
           <option value="@year.ToString(CultureInfo.InvariantCulture)">@year.ToString(CultureInfo.CurrentCulture)</option>
         }
       </select>
@@ -25,6 +26,8 @@
               class="pixata-blazor-button pixata-blazor-calendar-title"
               title="@(_view == TopView ? null : TitleTooltip)"
               disabled="@(_view == TopView)"
+              dir="@TitleDirection"
+              lang="@TitleLanguage"
               @onclick="GoUp">
         @if (Views > 1) {
           @* The single title is shown instead when there is only room for one view, as on a phone *@
@@ -54,11 +57,12 @@
       DateTime period = Next(_anchor, index);
       <div class="@DatePickerCss.Join("pixata-blazor-calendar-view", $"pixata-blazor-calendar-{_view.ToString().ToLowerInvariant()}view", ShowWeekNumbers && _view == PixataCalendarView.Month ? "pixata-blazor-calendar-with-week-numbers" : null, index > 0 ? "pixata-blazor-calendar-view-extra" : null)">
         @if (Views > 1) {
-          <div class="pixata-blazor-calendar-caption">@PeriodTitle(period)</div>
+          <div class="pixata-blazor-calendar-caption" dir="@TitleDirection" lang="@TitleLanguage">@PeriodTitle(period)</div>
         }
         <table @ref="_tables[index]"
                class="pixata-blazor-calendar-table"
                role="grid"
+               dir="@(HebrewMonths ? "rtl" : null)"
                tabindex="@(index == FocusedViewIndex ? 0 : -1)"
                aria-label="@PeriodTitle(period)"
                @onkeydown="OnKeyDown"
@@ -70,8 +74,8 @@
                 @if (ShowWeekNumbers) {
                   <th class="pixata-blazor-calendar-th pixata-blazor-calendar-week-number" scope="col"></th>
                 }
-                @foreach (string day in DayHeaders) {
-                  <th class="pixata-blazor-calendar-th" scope="col" abbr="@day">@day[..1]</th>
+                @foreach ((string name, string text) in DayHeaders) {
+                  <th class="pixata-blazor-calendar-th" scope="col" abbr="@name">@text</th>
                 }
               </tr>
             </thead>

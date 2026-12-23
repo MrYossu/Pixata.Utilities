@@ -135,6 +135,14 @@ public partial class PixataCalendar : IAsyncDisposable {
   public Func<DateTime, PixataCalendarDayInfo?>? DayInfo { get; set; }
 
   /// <summary>
+  /// Shows Hebrew months, years and decades instead of Gregorian ones, with the days in Hebrew letters and the weeks running
+  /// right to left from Sunday. The dates are still <see cref="DateTime"/>s, and are kept inside the range the Hebrew calendar
+  /// supports (see <see cref="PixataHebrewDates"/>). Defaults to false
+  /// </summary>
+  [Parameter]
+  public bool HebrewMonths { get; set; }
+
+  /// <summary>
   /// Shows the ISO-8601 week number at the start of each week
   /// </summary>
   [Parameter]
@@ -185,6 +193,7 @@ public partial class PixataCalendar : IAsyncDisposable {
   private DateTime? _lastDateParameter;
   private bool _initialised;
   private PixataCalendarView? _lastViewParameter;
+  private bool _lastHebrewMonthsParameter;
   private bool? _lastSelectingRangeEndParameter;
   private bool _selectingEnd;
   private bool _tableHasFocus;
@@ -206,12 +215,16 @@ public partial class PixataCalendar : IAsyncDisposable {
       _lastViewParameter = View;
       _view = (PixataCalendarView)Math.Clamp((int)View, (int)BottomView, (int)TopView);
     }
+    // The period shown starts on a different date in the other calendar
+    bool calendarChanged = HebrewMonths != _lastHebrewMonthsParameter;
+    _lastHebrewMonthsParameter = HebrewMonths;
     if (!_initialised || Date != _lastDateParameter) {
       _initialised = true;
       _lastDateParameter = Date;
       _focused = Clamp((Date ?? (IsRange ? RangeStart : Value) ?? DateTime.Today).Date);
       _anchor = PeriodStart(_focused);
-    } else if (viewChanged) {
+    } else if (viewChanged || calendarChanged) {
+      _focused = Clamp(_focused);
       _anchor = PeriodStart(_focused);
     }
     if (SelectingRangeEnd != _lastSelectingRangeEndParameter) {
@@ -265,7 +278,7 @@ public partial class PixataCalendar : IAsyncDisposable {
   }
 
   private DateTime Clamp(DateTime date) =>
-    date < Min.Date ? Min.Date : date > Max.Date ? Max.Date : date;
+    date < FirstDate ? FirstDate : date > LastDate ? LastDate : date;
 
   private async Task SetFocused(DateTime date) {
     DateTime clamped = Clamp(date.Date);
@@ -281,20 +294,77 @@ public partial class PixataCalendar : IAsyncDisposable {
     }
   }
 
+  // ---------- The Gregorian or Hebrew calendar ----------
+
+  private static readonly (string Name, string Text)[] HebrewDayHeaders =
+    [("ראשון", "א"), ("שני", "ב"), ("שלישי", "ג"), ("רביעי", "ד"), ("חמישי", "ה"), ("שישי", "ו"), ("שבת", "ש")];
+
+  // Min and Max, inside the range the calendar supports
+  private DateTime FirstDate =>
+    HebrewMonths && Min < PixataHebrewDates.MinSupportedDate ? PixataHebrewDates.MinSupportedDate : Min.Date;
+
+  private DateTime LastDate =>
+    HebrewMonths && Max > PixataHebrewDates.MaxSupportedDate ? PixataHebrewDates.MaxSupportedDate : Max.Date;
+
+  private (int Year, int Month, int Day) Parts(DateTime date) =>
+    HebrewMonths ? PixataHebrewDates.ToNearestHebrewDate(date) : (date.Year, date.Month, date.Day);
+
+  private int YearOf(DateTime date) =>
+    Parts(date).Year;
+
+  // The first year of a decade or century can be 0, which isn't a year, so it's taken as 1. A day past the end of the month is
+  // taken as the last one
+  private DateTime DateOf(int year, int month, int day) {
+    if (HebrewMonths) {
+      return PixataHebrewDates.FromHebrewDate(year, month, day);
+    }
+    year = Math.Max(year, 1);
+    return new(year, month, Math.Min(day, DateTime.DaysInMonth(year, month)));
+  }
+
+  private DateTime AddMonths(DateTime date, int months) =>
+    HebrewMonths ? PixataHebrewDates.AddMonths(date, months) : date.AddMonths(months);
+
+  private DateTime AddYears(DateTime date, int years) =>
+    HebrewMonths ? PixataHebrewDates.WithYear(date, YearOf(date) + years) : date.AddYears(years);
+
+  // The same day and month in another year
+  private DateTime WithYear(DateTime date, int year) =>
+    HebrewMonths ? PixataHebrewDates.WithYear(date, year) : DateOf(year, date.Month, date.Day);
+
+  private int MonthsInYear(int year) =>
+    HebrewMonths ? PixataHebrewDates.MonthsInYear(year) : 12;
+
+  private string MonthName(DateTime date) {
+    (int year, int month, _) = Parts(date);
+    return HebrewMonths ? PixataHebrewDates.MonthName(year, month) : Info.GetMonthName(month);
+  }
+
+  private DayOfWeek FirstDayOfWeek =>
+    HebrewMonths ? DayOfWeek.Sunday : Info.FirstDayOfWeek;
+
+  // Only the month view's title has Hebrew in it, as the others are just years
+  private string? TitleDirection =>
+    HebrewMonths && _view == PixataCalendarView.Month ? "rtl" : null;
+
+  private string? TitleLanguage =>
+    HebrewMonths && _view == PixataCalendarView.Month ? "he" : null;
+
   // ---------- What each view shows ----------
 
   private string Title =>
     Views == 1 ? PeriodTitle(_anchor) : _view switch {
       PixataCalendarView.Month => $"{PeriodTitle(_anchor)} - {PeriodTitle(Next(_anchor, Views - 1))}",
-      PixataCalendarView.Year => $"{_anchor.Year} - {Next(_anchor, Views - 1).Year}",
-      _ => $"{PeriodStart(_anchor).Year} - {PeriodEnd(Next(_anchor, Views - 1)).Year}"
+      PixataCalendarView.Year => $"{YearOf(_anchor)} - {YearOf(Next(_anchor, Views - 1))}",
+      _ => $"{YearOf(PeriodStart(_anchor))} - {YearOf(PeriodEnd(Next(_anchor, Views - 1)))}"
     };
 
   private string PeriodTitle(DateTime date) => _view switch {
+    PixataCalendarView.Month when HebrewMonths => $"{MonthName(date)} {YearOf(date)}",
     PixataCalendarView.Month => date.ToString(Info.YearMonthPattern, CultureInfo.CurrentCulture),
-    PixataCalendarView.Year => date.Year.ToString(CultureInfo.CurrentCulture),
-    PixataCalendarView.Decade => $"{DecadeStart(date.Year)} - {DecadeStart(date.Year) + 9}",
-    _ => $"{CenturyStart(date.Year)} - {CenturyStart(date.Year) + 90}"
+    PixataCalendarView.Year => YearOf(date).ToString(CultureInfo.CurrentCulture),
+    PixataCalendarView.Decade => $"{DecadeStart(YearOf(date))} - {DecadeStart(YearOf(date)) + 9}",
+    _ => $"{CenturyStart(YearOf(date))} - {CenturyStart(YearOf(date)) + 90}"
   };
 
   private bool YearDropdownShown =>
@@ -316,13 +386,12 @@ public partial class PixataCalendar : IAsyncDisposable {
   private int FocusedViewIndex =>
     Enumerable.Range(0, Views).FirstOrDefault(i => _focused <= PeriodEnd(Next(_anchor, i)));
 
-  // The cell a date falls in, in the current view: the day, the first of the month, the 1st January of the year, or the 1st
-  // January of the decade
+  // The cell a date falls in, in the current view: the day, or the first day of the month, year or decade
   private DateTime CellDate(DateTime date) => _view switch {
     PixataCalendarView.Month => date.Date,
-    PixataCalendarView.Year => new(date.Year, date.Month, 1),
-    PixataCalendarView.Decade => new(date.Year, 1, 1),
-    _ => new(Math.Max(DecadeStart(date.Year), 1), 1, 1)
+    PixataCalendarView.Year => DateOf(YearOf(date), Parts(date).Month, 1),
+    PixataCalendarView.Decade => DateOf(YearOf(date), 1, 1),
+    _ => DateOf(DecadeStart(YearOf(date)), 1, 1)
   };
 
   private record Cell(DateTime Date, string Text, string Title, bool OtherPeriod, bool Disabled, bool Weekend) {
@@ -350,10 +419,11 @@ public partial class PixataCalendar : IAsyncDisposable {
     };
   }
 
-  // Six weeks, starting on the culture's first day of the week, so the calendar is always the same height
+  // Six weeks, starting on the culture's first day of the week (or Sunday, for Hebrew months), so the calendar is always the same height
   private List<List<Cell?>> MonthRows(DateTime period) {
-    DateTime first = new(period.Year, period.Month, 1);
-    int offset = ((int)first.DayOfWeek - (int)Info.FirstDayOfWeek + 7) % 7;
+    (int year, int month, _) = Parts(period);
+    DateTime first = DateOf(year, month, 1);
+    int offset = ((int)first.DayOfWeek - (int)FirstDayOfWeek + 7) % 7;
     DateTime start = first.AddDays(-offset);
     bool showOther = ShowOtherMonthDays && Views == 1;
     List<List<Cell?>> rows = [];
@@ -361,10 +431,10 @@ public partial class PixataCalendar : IAsyncDisposable {
       List<Cell?> row = [];
       for (int day = 0; day < 7; day++) {
         DateTime date = start.AddDays(week * 7 + day);
-        bool other = date.Month != period.Month;
+        bool other = Parts(date).Month != month;
         row.Add(other && !showOther
           ? null
-          : Mark(new(date, date.Day.ToString(CultureInfo.CurrentCulture), date.ToString("D", CultureInfo.CurrentCulture), other, IsDisabled(date),
+          : Mark(new(date, DayText(date), DayTitle(date), other, IsDisabled(date),
                      date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) { Today = date == DateTime.Today, Info = DayInfo?.Invoke(date) }));
       }
       rows.Add(row);
@@ -372,8 +442,19 @@ public partial class PixataCalendar : IAsyncDisposable {
     return rows;
   }
 
-  private IEnumerable<string> DayHeaders =>
-    Enumerable.Range(0, 7).Select(i => Info.DayNames[((int)Info.FirstDayOfWeek + i) % 7]);
+  private string DayText(DateTime date) =>
+    HebrewMonths ? PixataHebrewDates.DayInLetters(date) : date.Day.ToString(CultureInfo.CurrentCulture);
+
+  // The left-to-right mark stops the Gregorian date being laid out right to left after the Hebrew one
+  private string DayTitle(DateTime date) {
+    string gregorian = date.ToString("D", CultureInfo.CurrentCulture);
+    return HebrewMonths ? $"{PixataHebrewDates.Format(date)}\n\u200E{gregorian}" : gregorian;
+  }
+
+  private IEnumerable<(string Name, string Text)> DayHeaders =>
+    HebrewMonths
+      ? HebrewDayHeaders
+      : Enumerable.Range(0, 7).Select(i => Info.DayNames[((int)Info.FirstDayOfWeek + i) % 7]).Select(name => (name, name[..1]));
 
   private static string WeekNumber(List<Cell?> row) {
     // The week number comes from the Thursday, as ISO-8601 weeks do. A row with no days in it (which happens when the days
@@ -386,52 +467,64 @@ public partial class PixataCalendar : IAsyncDisposable {
     return ISOWeek.GetWeekOfYear(anyDay.AddDays(DayOfWeek.Thursday - anyDay.DayOfWeek)).ToString(CultureInfo.CurrentCulture);
   }
 
-  // Twelve cells (months, years or decades) in rows of four. A decade or century only fills ten of them
+  // The months of the year (13 in a Hebrew leap year), or ten years or decades, in rows of four, with at least three rows
   private List<List<Cell?>> GridRows(DateTime period) {
+    int periodYear = YearOf(period);
     List<Cell?> cells = _view switch {
-      PixataCalendarView.Year => [.. Enumerable.Range(1, 12).Select(m => {
-        DateTime date = new(period.Year, m, 1);
-        return (Cell?)Mark(new(date, Info.GetAbbreviatedMonthName(m), date.ToString("Y", CultureInfo.CurrentCulture), false,
-                               date > Max || new DateTime(period.Year, m, DateTime.DaysInMonth(period.Year, m)) < Min, false));
-      })],
-      PixataCalendarView.Decade => [.. Enumerable.Range(DecadeStart(period.Year), 10).Select(y => (Cell?)Mark(new(
-        new(y, 1, 1), y.ToString(CultureInfo.CurrentCulture), y.ToString(CultureInfo.CurrentCulture), false, y > Max.Year || y < Min.Year, false)))],
-      _ => [.. Enumerable.Range(0, 10).Select(i => CenturyStart(period.Year) + i * 10).Select(y => (Cell?)Mark(new(
-        new(Math.Max(y, 1), 1, 1), y.ToString(CultureInfo.CurrentCulture), $"{y} - {y + 9}", false, y > Max.Year || y + 9 < Min.Year, false)))]
+      PixataCalendarView.Year => [.. Enumerable.Range(1, MonthsInYear(periodYear)).Select(m => MonthCell(periodYear, m))],
+      PixataCalendarView.Decade => [.. Enumerable.Range(DecadeStart(periodYear), 10).Select(y => YearsCell(y, 1))],
+      _ => [.. Enumerable.Range(0, 10).Select(i => YearsCell(CenturyStart(periodYear) + i * 10, 10))]
     };
-    while (cells.Count < 12) {
+    while (cells.Count < 12 || cells.Count % 4 != 0) {
       cells.Add(null);
     }
     return [.. cells.Chunk(4).Select(c => c.ToList())];
   }
 
+  private Cell MonthCell(int year, int month) {
+    DateTime first = DateOf(year, month, 1);
+    string text = HebrewMonths ? MonthName(first) : Info.GetAbbreviatedMonthName(month);
+    string title = HebrewMonths ? $"{text} {year}" : first.ToString("Y", CultureInfo.CurrentCulture);
+    return Mark(new(first, text, title, false, first > LastDate || DateOf(year, month, 31) < FirstDate, false));
+  }
+
+  // A year, or a decade. Null for one that is wholly outside the range the Hebrew calendar supports, as it has no dates
+  private Cell? YearsCell(int year, int years) {
+    int lastYear = year + years - 1;
+    if (HebrewMonths && (lastYear < YearOf(PixataHebrewDates.MinSupportedDate) || year > YearOf(PixataHebrewDates.MaxSupportedDate))) {
+      return null;
+    }
+    string text = year.ToString(CultureInfo.CurrentCulture);
+    return Mark(new(DateOf(year, 1, 1), text, years == 1 ? text : $"{year} - {lastYear}", false, year > YearOf(LastDate) || lastYear < YearOf(FirstDate), false));
+  }
+
   private bool IsDisabled(DateTime date) =>
-    date < Min.Date || date > Max.Date || DisabledDates?.Any(d => d.Date == date) == true;
+    date < FirstDate || date > LastDate || DisabledDates?.Any(d => d.Date == date) == true;
 
   private bool CanGoBack =>
-    _anchor > Min.Date;
+    _anchor > FirstDate;
 
   private bool CanGoForward =>
-    PeriodEnd(Next(_anchor, Views - 1)) < Max.Date;
+    PeriodEnd(Next(_anchor, Views - 1)) < LastDate;
 
   private bool TodayAvailable =>
     !IsDisabled(DateTime.Today);
 
   private DateTime PeriodStart(DateTime date) => _view switch {
-    PixataCalendarView.Month => new(date.Year, date.Month, 1),
-    PixataCalendarView.Year => new(date.Year, 1, 1),
-    PixataCalendarView.Decade => new(Math.Max(DecadeStart(date.Year), 1), 1, 1),
-    _ => new(Math.Max(CenturyStart(date.Year), 1), 1, 1)
+    PixataCalendarView.Month => DateOf(YearOf(date), Parts(date).Month, 1),
+    PixataCalendarView.Year => DateOf(YearOf(date), 1, 1),
+    PixataCalendarView.Decade => DateOf(DecadeStart(YearOf(date)), 1, 1),
+    _ => DateOf(CenturyStart(YearOf(date)), 1, 1)
   };
 
   private DateTime PeriodEnd(DateTime date) =>
     Next(PeriodStart(date), 1).AddDays(-1);
 
   private DateTime Next(DateTime date, int periods) => _view switch {
-    PixataCalendarView.Month => date.AddMonths(periods),
-    PixataCalendarView.Year => date.AddYears(periods),
-    PixataCalendarView.Decade => date.AddYears(10 * periods),
-    _ => date.AddYears(100 * periods)
+    PixataCalendarView.Month => AddMonths(date, periods),
+    PixataCalendarView.Year => AddYears(date, periods),
+    PixataCalendarView.Decade => AddYears(date, 10 * periods),
+    _ => AddYears(date, 100 * periods)
   };
 
   // ---------- What the user does ----------
@@ -450,8 +543,7 @@ public partial class PixataCalendar : IAsyncDisposable {
     if (!int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int year) || year < 1 || year > 9999) {
       return;
     }
-    int month = _anchor.Month;
-    DateTime date = Clamp(new(year, month, Math.Min(_focused.Day, DateTime.DaysInMonth(year, month))));
+    DateTime date = Clamp(WithYear(_focused, year));
     _anchor = PeriodStart(date);
     await SetFocused(date);
   }
@@ -481,9 +573,12 @@ public partial class PixataCalendar : IAsyncDisposable {
       await Select(cell.Date);
     } else {
       // Going down keeps the day and month where possible, so going from October to the year view and back stays in October
-      int year = _view == PixataCalendarView.Century ? cell.Date.Year + _focused.Year % 10 : cell.Date.Year;
-      int month = _view == PixataCalendarView.Year ? cell.Date.Month : _focused.Month;
-      DateTime date = new(year, month, Math.Min(_focused.Day, DateTime.DaysInMonth(year, month)));
+      (int year, int month, _) = Parts(cell.Date);
+      DateTime date = _view switch {
+        PixataCalendarView.Year => DateOf(year, month, Parts(_focused).Day),
+        PixataCalendarView.Decade => WithYear(_focused, year),
+        _ => WithYear(_focused, DecadeStart(year) + YearOf(_focused) % 10)
+      };
       _view--;
       _anchor = PeriodStart(Clamp(date));
       await SetFocused(date);
@@ -539,7 +634,8 @@ public partial class PixataCalendar : IAsyncDisposable {
   // Keyboard navigation as in Telerik's calendar. The arrows move by one cell or one row, Page Up and Down by one period,
   // Home and End to the start and end of the period, Ctrl+Up goes up a view, and Enter or Space selects (or goes down a view)
   private async Task OnKeyDown(KeyboardEventArgs e) {
-    int across = 1;
+    // The next day is to the left when the weeks run right to left
+    int across = HebrewMonths ? -1 : 1;
     int down = _view == PixataCalendarView.Month ? 7 : 4;
     switch (e.Key) {
       case "ArrowUp" when e.CtrlKey:
@@ -579,7 +675,7 @@ public partial class PixataCalendar : IAsyncDisposable {
         await SetFocused(_view == PixataCalendarView.Month ? PeriodStart(_focused) : MoveCells(PeriodStart(_focused), 0));
         return;
       case "End":
-        await SetFocused(_view == PixataCalendarView.Month ? PeriodEnd(_focused) : MoveCells(PeriodStart(_focused), 9 + (_view == PixataCalendarView.Year ? 2 : 0)));
+        await SetFocused(_view == PixataCalendarView.Month ? PeriodEnd(_focused) : MoveCells(PeriodStart(_focused), _view == PixataCalendarView.Year ? MonthsInYear(YearOf(_focused)) - 1 : 9));
         return;
     }
   }
@@ -589,9 +685,9 @@ public partial class PixataCalendar : IAsyncDisposable {
 
   private DateTime MoveCells(DateTime date, int cells) => _view switch {
     PixataCalendarView.Month => date.AddDays(cells),
-    PixataCalendarView.Year => date.AddMonths(cells),
-    PixataCalendarView.Decade => date.AddYears(cells),
-    _ => date.AddYears(10 * cells)
+    PixataCalendarView.Year => AddMonths(date, cells),
+    PixataCalendarView.Decade => AddYears(date, cells),
+    _ => AddYears(date, 10 * cells)
   };
 
   private string CellClass(Cell cell) =>

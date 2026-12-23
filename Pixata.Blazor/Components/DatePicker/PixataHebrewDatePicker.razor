@@ -55,8 +55,8 @@
                Class="@PixataCss.Classes("pixata-blazor-hebrewdatepicker-popup", PopupClass)"
                OnOutsideClick="Close">
     <div class="pixata-blazor-hebrewdatepicker-content" @onkeydown="PopupKeyDown">
-      @if (_calendarView == PixataCalendarView.Month && PixataHebrewDates.MonthsOf(_calendarDate.Year, _calendarDate.Month) is { Length: > 0 } months) {
-        <div class="pixata-blazor-hebrewdatepicker-months" dir="rtl" lang="he">@months</div>
+      @if (_calendarView == PixataCalendarView.Month && SecondaryMonths is { Length: > 0 } months) {
+        <div class="pixata-blazor-hebrewdatepicker-months" dir="@(GregorianPrimary ? "rtl" : null)" lang="@(GregorianPrimary ? "he" : null)">@months</div>
       }
       <PixataCalendar @ref="_calendar"
                       Value="CurrentDate"
@@ -69,6 +69,7 @@
                       Max="EffectiveMax"
                       DisabledDates="DisabledDates"
                       DayInfo="DayInfo"
+                      HebrewMonths="@(!GregorianPrimary)"
                       ShowWeekNumbers="ShowWeekNumbers"
                       ShowYearDropdown="ShowYearDropdown"
                       TodayPosition="TodayPosition"

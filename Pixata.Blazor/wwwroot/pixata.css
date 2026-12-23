@@ -1211,7 +1211,7 @@ select.pixata-form-control:not([multiple]):not([size]) {
   border-radius: 0;
 }
 
-/* PixataHebrewDatePicker's popup is a PixataPopup holding the calendar, with the Hebrew months it spans above it */
+/* PixataHebrewDatePicker's popup is a PixataPopup holding the calendar, with the months of the other calendar it spans above it */
 .pixata-blazor-hebrewdatepicker-popup {
   background-color: var(--pixata-datepicker-bg);
   border-color: var(--pixata-datepicker-border-color);
@@ -1576,11 +1576,13 @@ select.pixata-form-control:not([multiple]):not([size]) {
   border-radius: 0;
 }
 
-[dir="rtl"] .pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-start:not(.pixata-blazor-calendar-range-end) {
+[dir="rtl"] .pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-start:not(.pixata-blazor-calendar-range-end),
+.pixata-blazor-calendar-hebrew.pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-start:not(.pixata-blazor-calendar-range-end) {
   background: linear-gradient(to left, transparent 50%, var(--pixata-datepicker-range-bg) 50%);
 }
 
-[dir="rtl"] .pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-end:not(.pixata-blazor-calendar-range-start) {
+[dir="rtl"] .pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-end:not(.pixata-blazor-calendar-range-start),
+.pixata-blazor-calendar-hebrew.pixata-blazor-calendar-range-complete .pixata-blazor-calendar-range-end:not(.pixata-blazor-calendar-range-start) {
   background: linear-gradient(to right, transparent 50%, var(--pixata-datepicker-range-bg) 50%);
 }
 

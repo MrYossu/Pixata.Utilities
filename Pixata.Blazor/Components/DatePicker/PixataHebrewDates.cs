@@ -237,6 +237,81 @@ public static class PixataHebrewDates {
   }
 
   /// <summary>
+  /// The Gregorian month or months that a Hebrew month (counted from Tishrei) spans, such as <c>September 2026 / October
+  /// 2026</c>, in the current culture
+  /// </summary>
+  public static string GregorianMonthsOf(int year, int month) {
+    DateTime first = FromHebrewDate(year, month, 1);
+    DateTime last = FromHebrewDate(year, month, 30);
+    string start = first.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
+    return first.Year == last.Year && first.Month == last.Month ? start : $"{start} / {last.ToString("MMMM yyyy", CultureInfo.CurrentCulture)}";
+  }
+
+  // ---------- Moving around the Hebrew calendar, for PixataCalendar ----------
+
+  // .NET's HebrewCalendar throws for dates outside the range it covers, and its AddYears keeps the month's number, so Nissan in
+  // a leap year becomes Iyar in the next. These stop at the ends of the range, and keep the month
+
+  /// <summary>
+  /// As <see cref="ToHebrewDate"/>, but a date outside the range the Hebrew calendar supports is taken as the nearest one in it
+  /// </summary>
+  internal static (int Year, int Month, int Day) ToNearestHebrewDate(DateTime date) =>
+    ToHebrewDate(date < MinSupportedDate ? MinSupportedDate : date > MaxSupportedDate ? MaxSupportedDate : date);
+
+  /// <summary>
+  /// The date of a Hebrew date. A month or day past the end of the year or month is taken as the last one in it. Before the
+  /// range the Hebrew calendar supports, gives the first date in it, and after it, the day after the last date in it (so a
+  /// period that ends with the range has an end)
+  /// </summary>
+  internal static DateTime FromHebrewDate(int year, int month, int day) {
+    (int Year, int Month, int Day) min = ToHebrewDate(MinSupportedDate);
+    if (year < min.Year) {
+      return MinSupportedDate;
+    }
+    if (year > Calendar.GetYear(MaxSupportedDate)) {
+      return MaxSupportedDate.AddDays(1);
+    }
+    month = Math.Min(month, Calendar.GetMonthsInYear(year));
+    day = Math.Min(day, Calendar.GetDaysInMonth(year, month));
+    return (year, month, day).CompareTo(min) < 0 ? MinSupportedDate : Calendar.ToDateTime(year, month, day, 0, 0, 0, 0);
+  }
+
+  internal static int MonthsInYear(int year) =>
+    Calendar.GetMonthsInYear(year);
+
+  internal static DateTime AddMonths(DateTime date, int months) {
+    (int year, int month, int day) = ToNearestHebrewDate(date);
+    (int minYear, int maxYear) = (Calendar.GetYear(MinSupportedDate), Calendar.GetYear(MaxSupportedDate));
+    month += months;
+    while (month < 1 && year > minYear) {
+      year--;
+      month += Calendar.GetMonthsInYear(year);
+    }
+    while (year <= maxYear && month > Calendar.GetMonthsInYear(year)) {
+      month -= Calendar.GetMonthsInYear(year);
+      year++;
+    }
+    return month < 1 ? MinSupportedDate : FromHebrewDate(year, month, day);
+  }
+
+  /// <summary>
+  /// The same day and month in another Hebrew year. Both Adars become Adar in a year that isn't a leap year, and Adar becomes
+  /// Adar I in one that is, as in <see cref="TryParse"/>
+  /// </summary>
+  internal static DateTime WithYear(DateTime date, int newYear) {
+    (int year, int month, int day) = ToNearestHebrewDate(date);
+    if (newYear < Calendar.GetYear(MinSupportedDate) || newYear > Calendar.GetYear(MaxSupportedDate)) {
+      return FromHebrewDate(newYear, month, day);
+    }
+    bool wasLeap = Calendar.GetMonthsInYear(year) == 13;
+    bool isLeap = Calendar.GetMonthsInYear(newYear) == 13;
+    if (month > 6 && wasLeap != isLeap) {
+      month += isLeap ? 1 : -1;
+    }
+    return FromHebrewDate(newYear, month, day);
+  }
+
+  /// <summary>
   /// The name of the Yom Tov (as kept outside Israel) on a date, such as "Second day Pesach", or null
   /// </summary>
   public static string? YomTovName(DateTime date) {

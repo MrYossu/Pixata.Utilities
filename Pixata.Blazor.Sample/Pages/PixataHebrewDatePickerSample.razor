@@ -6,16 +6,17 @@
 
 <h3>Pixata Hebrew date picker</h3>
 
-<p><code>PixataHebrewDatePicker</code> is a replacement for <code>TelerikHebrewDatePicker</code> that doesn't need Telerik. The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it, Hebrew (such as <span dir="rtl" lang="he">כ״ב כסלו תשפ״ז</span>) or Gregorian, then Enter. Down moves into the calendar, where the arrow keys move around the days. The calendar can show the Hebrew day under each Gregorian one, and shade Shabbos, Yom Tov, other non-working days and bank holidays. See <a href="https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#hebrew-date-picker">the documentation</a>.</p>
+<p><code>PixataHebrewDatePicker</code> is a replacement for <code>TelerikHebrewDatePicker</code> that doesn't need Telerik. The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it, Hebrew (such as <span dir="rtl" lang="he">כ״ב כסלו תשפ״ז</span>) or Gregorian, then Enter. Down moves into the calendar, where the arrow keys move around the days. The calendar can show Gregorian or Hebrew months, with the day in the other calendar under each one, and shade Shabbos, Yom Tov, other non-working days and bank holidays. See <a href="https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#hebrew-date-picker">the documentation</a>.</p>
 
 <ComponentSample Title="Shabbos, Yom Tov and bank holidays">
   <Description>
-    <p>All three kinds of day are shaded, each day has its Hebrew date under it, and hovering over a day shows the Hebrew date and what the day is. The switches below change the parameters.</p>
+    <p>All three kinds of day are shaded, each day has its date in the other calendar under it, and hovering over a day shows the Hebrew date and what the day is. The switches below change the parameters. Turn off "Gregorian dates are primary" to see Hebrew months.</p>
   </Description>
   <ChildContent>
     <PixataHebrewDatePicker @bind-Value="_date"
                             Id="hebrew-dp"
                             InputDisplay="_inputDisplay"
+                            GregorianPrimary="_gregorianPrimary"
                             ShowSecondaryDates="_showSecondaryDates"
                             ShowSecondaryDatesInBrackets="_inBrackets"
                             ShowTooltips="_showTooltips"
@@ -35,7 +36,8 @@
       <PixataRadioGroup Data="Enum.GetValues<PixataBankHolidayClashPriority>()" @bind-Value="_clashPriority" Layout="PixataRadioGroupLayout.Horizontal" AriaLabel="Clash priority" />
     </div>
     <div class="pixata-hebrew-sample-switches">
-      <span><PixataSwitch Id="hebrew-secondary" @bind-Value="_showSecondaryDates" Size="sm" /> <label for="hebrew-secondary">Hebrew dates in the calendar</label></span>
+      <span><PixataSwitch Id="hebrew-gregorian-primary" @bind-Value="_gregorianPrimary" Size="sm" /> <label for="hebrew-gregorian-primary">Gregorian dates are primary</label></span>
+      <span><PixataSwitch Id="hebrew-secondary" @bind-Value="_showSecondaryDates" Size="sm" /> <label for="hebrew-secondary">Secondary dates in the calendar</label></span>
       <span><PixataSwitch Id="hebrew-brackets" @bind-Value="_inBrackets" Size="sm" /> <label for="hebrew-brackets">In brackets</label></span>
       <span><PixataSwitch Id="hebrew-tooltips" @bind-Value="_showTooltips" Size="sm" /> <label for="hebrew-tooltips">Tooltips</label></span>
       <span><PixataSwitch Id="hebrew-shabbos" @bind-Value="_includeShabbosOrYomTov" Size="sm" /> <label for="hebrew-shabbos">Shabbos and Yom Tov</label></span>
@@ -96,6 +98,7 @@
   private DateTime _date = new(2026, 9, 14);
   private PixataDateInputDisplay _inputDisplay = PixataDateInputDisplay.Hebrew;
   private PixataBankHolidayClashPriority _clashPriority = PixataBankHolidayClashPriority.HebrewFirst;
+  private bool _gregorianPrimary = true;
   private bool _showSecondaryDates = true;
   private bool _inBrackets;
   private bool _showTooltips = true;

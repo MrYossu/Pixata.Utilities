@@ -264,7 +264,7 @@ It works inside an `EditForm` in the same way as the date picker (see [forms](#f
 
 `PixataHebrewDatePicker` is a date picker for apps that work with the Jewish calendar. It does what `TelerikHebrewDatePicker` (in Pixata.Blazor.TelerikComponents) does, without needing Telerik, and takes the same parameters, so moving to it is mostly a rename (see [below](#moving-from-telerikhebrewdatepicker)). The [sample page](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor.Sample/Pages/PixataHebrewDatePickerSample.razor) shows it.
 
-The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it (see [typing a Hebrew or Gregorian date](#typing-a-hebrew-or-gregorian-date)). The calendar is `PixataCalendar`, showing Gregorian months with the Hebrew months they span above it, and optionally the Hebrew day of the month under each day. It can shade Shabbos and Yom Tov, other non-working days, and bank holidays, each in its own colour, and give each day a tooltip saying what it is...
+The text box shows the Hebrew date, the Gregorian date or both, and a date can be typed into it (see [typing a Hebrew or Gregorian date](#typing-a-hebrew-or-gregorian-date)). The calendar is `PixataCalendar`, showing Gregorian months with the Hebrew months they span above it, and optionally the Hebrew day of the month under each day. With `GregorianPrimary="false"` it's the other way round: Hebrew months, laid out right to left, with the Gregorian ones above and the Gregorian day under each day. It can shade Shabbos and Yom Tov, other non-working days, and bank holidays, each in its own colour, and give each day a tooltip saying what it is...
 
 ```razor
 <PixataHebrewDatePicker @bind-Value="_booking.Date"
@@ -285,7 +285,8 @@ It binds to a `DateTime`, `DateTime?`, `DateOnly` or `DateOnly?`, and any other 
 | `Value` | `TValue` | The date. Can be two-way bound |
 | `InputDisplay` | `PixataDateInputDisplay` | What the text box shows: `Hebrew` (the default, such as ‎3‎ תשרי ‎5787‎), `Gregorian`, or `Both`, which is the Hebrew date with the Gregorian one after it in brackets |
 | `GregorianFormat` | `string` | The .NET format of the Gregorian date in the text box. Defaults to `d MMM yyyy` |
-| `ShowSecondaryDates` | `bool` | Shows the Hebrew day of the month, in letters, under each day in the calendar. `ShowSecondaryDatesInBrackets` puts it in brackets |
+| `GregorianPrimary` | `bool` | Whether the calendar shows Gregorian months (the default) or Hebrew ones. When false, the days are in Hebrew letters, the weeks run right to left from Sunday, and the arrows, year list and year view move by Hebrew months and years. The text box is set separately, with `InputDisplay` |
+| `ShowSecondaryDates` | `bool` | Shows the day in the other calendar under each day: the Hebrew day, in letters, or the Gregorian day when `GregorianPrimary` is false. `ShowSecondaryDatesInBrackets` puts it in brackets |
 | `ShowTooltips` | `bool` | Gives each day a tooltip with its Hebrew and Gregorian dates, and the names of any of the days being shaded, such as "Shabbos / Chol Hamoed Succos" |
 | `IncludeShabbosOrYomTov`, `ShabbosOrYomTovBgColour` | `bool`, `string` | Shades Shabbos and Yom Tov, as kept outside Israel. The colour defaults to `#b1c1d7` |
 | `IncludeOtherNonWorkDays`, `OtherNonWorkDayBgColour` | `bool`, `string` | Shades Chol Hamoed, Tisha B'Av (on the Sunday, when the 9th of Av is Shabbos) and Purim. The colour defaults to `#d2dae3` |
@@ -343,6 +344,7 @@ The rules are in the static `PixataHebrewDates` class, which you can use yoursel
 | `ToHebrewDate(date)` | The Hebrew year, month and day, with the months counted from Tishrei as in .NET's `HebrewCalendar` |
 | `MonthName(year, month)` | The name of a Hebrew month, with אדר א and אדר ב in a leap year |
 | `MonthsOf(year, month)` | The Hebrew months a Gregorian month spans, such as אלול 5786 / תשרי 5787 |
+| `GregorianMonthsOf(year, month)` | The Gregorian months a Hebrew month spans, such as September 2026 / October 2026 |
 | `YomTovName(date)`, `OtherNonWorkDayName(date)`, `BankHolidayName(date)` | The name of the Yom Tov, other non-working day or bank holiday on a date, or null |
 | `DayType(date, ...)`, `DayNames(date, ...)` | How the picker shades a date, and the names in its tooltip, given which kinds of day are wanted and the clash priority |
 | `IsSupported(date)`, `MinSupportedDate`, `MaxSupportedDate` | The range .NET's `HebrewCalendar` covers |
@@ -352,7 +354,7 @@ The rules are in the static `PixataHebrewDates` class, which you can use yoursel
 The parameters have the same names, so most pages only need the component's name changing. The differences are...
 
 - The enums are `PixataDateInputDisplay` and `PixataBankHolidayClashPriority`, as Pixata.Blazor's older `HebrewDatePicker` already has a `DateInputDisplay` and a `BankHolidayClashPriority` in the same namespace.
-- The calendar always shows Gregorian months, with the Gregorian date as the main one in each day, so `GregorianPrimary` can only be true, and defaults to true. Setting it to false throws a `NotSupportedException`, rather than quietly showing something else. A page that used the Telerik picker's default (false) shows Gregorian months now.
+- `GregorianPrimary` defaults to true, where the Telerik picker's defaults to false. A page that relied on that default needs `GregorianPrimary="false"` adding to keep showing Hebrew months.
 - `ShowDiagnostics` and `AnimationType` aren't there.
 - The calendar's header has a title that goes up to a year view, with Today between the arrows. For the Telerik picker's layout, with a list of years beside the month's name and Today at the bottom, add `ShowYearDropdown="true"` and `TodayPosition="PixataCalendarTodayPosition.Footer"`.
 - It binds to `DateOnly` and `DateOnly?` as well.
@@ -370,6 +372,7 @@ The parameters have the same names, so most pages only need the component's name
 | `Min`, `Max` | `DateTime` | The range of dates allowed |
 | `DisabledDates` | `List<DateTime>` | Dates that can't be picked |
 | `DayInfo` | `Func<DateTime, PixataCalendarDayInfo?>` | Called for each day in the month view, to shade it, give it a tooltip or put a second line of text under its number. See [shading days](#shading-days) |
+| `HebrewMonths` | `bool` | Shows Hebrew months and years instead of Gregorian ones, with the days in Hebrew letters and the weeks running right to left from Sunday. The dates are still `DateTime`s. Defaults to false |
 | `ShowWeekNumbers` | `bool` | Shows ISO-8601 week numbers |
 | `ShowOtherMonthDays` | `bool` | Shows the days from the months either side that fill the first and last weeks. Defaults to true. They are never shown when `Views` is more than 1, so no day appears twice |
 | `Views` | `int` | How many months (or years, decades or centuries) to show side by side. Defaults to 1. Below 576 pixels wide, only the first is shown |
@@ -464,7 +467,8 @@ The Hebrew date picker has the date picker's classes, and these of its own...
 | `pixata-blazor-hebrewdatepicker` | The whole component |
 | `pixata-blazor-hebrewdatepicker-input` | The text box. It has the `readonly` attribute when it can't be typed in, and the date input's `pixata-blazor-dateinput-invalid` on the whole picker when what's typed isn't a date that can be chosen |
 | `pixata-blazor-hebrewdatepicker-popup` | The popup |
-| `pixata-blazor-hebrewdatepicker-months` | The Hebrew months above the calendar |
+| `pixata-blazor-hebrewdatepicker-months` | The months of the other calendar, above the calendar |
+| `pixata-blazor-calendar-hebrew` | The calendar, when it shows Hebrew months |
 | `pixata-blazor-hebrewdatepicker-shabbos-yomtov`, `pixata-blazor-hebrewdatepicker-other-non-work-day`, `pixata-blazor-hebrewdatepicker-bank-holiday` | A day shaded as Shabbos or Yom Tov, another non-working day, or a bank holiday |
 
 The date range picker's parts are...
