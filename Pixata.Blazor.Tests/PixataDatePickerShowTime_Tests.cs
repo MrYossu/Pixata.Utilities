@@ -53,14 +53,14 @@ public class PixataDatePickerShowTime_Tests {
     picker.Find(".pixata-blazor-datepicker-button").Click();
 
     Assert.AreEqual(0, picker.FindAll(".pixata-blazor-timeselector").Count);
-    Assert.AreEqual("13/10/2026", picker.Find("input").GetAttribute("value"));
+    Assert.AreEqual("13 October 2026", picker.Find("input").GetAttribute("value"));
   }
 
   [TestMethod]
-  public void ShowTime_DefaultsToTheShortDateAndTimeFormat() {
+  public void ShowTime_DefaultsToTheDateWithTheMonthsNameAndTheShortTime() {
     IRenderedComponent<PixataDatePicker<DateTime?>> picker = Render(_ => { });
 
-    Assert.AreEqual("13/10/2026 14:30", picker.Find("input").GetAttribute("value"));
+    Assert.AreEqual("13 October 2026 14:30", picker.Find("input").GetAttribute("value"));
   }
 
   [TestMethod]
@@ -140,7 +140,7 @@ public class PixataDatePickerShowTime_Tests {
     IRenderedComponent<PixataDatePicker<DateTime?>> picker = Render(d => value = d);
 
     // Newer versions of ICU, as on Linux, put a narrow no-break space before AM and PM
-    Assert.AreEqual("10/13/2026 2:30 PM", picker.Find("input").GetAttribute("value")?.Replace('\u202f', ' '));
+    Assert.AreEqual("13 October 2026 2:30 PM", picker.Find("input").GetAttribute("value")?.Replace('\u202f', ' '));
     picker.Find(".pixata-blazor-datepicker-button").Click();
     Assert.AreEqual(12, Options(picker, "Hours").Length);
     Assert.AreEqual("12", Options(picker, "Hours")[0].TextContent.Trim());

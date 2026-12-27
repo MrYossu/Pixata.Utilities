@@ -20,6 +20,30 @@ They are in the `Pixata.Blazor.Components` namespace, and need [the stylesheet](
 <PixataCalendar @bind-Value="_holiday" ShowWeekNumbers="true" />
 ```
 
+## Date formats
+
+The date picker and the date range picker show dates as `10 April 2026`, as `10/04/2026` could be 10th April or 4th October. To show them differently, set `Format` to one of the formats in `PixataDateFormats`...
+
+```razor
+<PixataDatePicker @bind-Value="_order.Due" Format="@PixataDateFormats.DayMonthYear" />
+
+<PixataDateRangePicker @bind-StartValue="_from" @bind-EndValue="_to" Format="@PixataDateFormats.MonthDayShortYear" />
+```
+
+| Format | Shows | 10th April 2026 |
+| --- | --- | --- |
+| `PixataDateFormats.Long` (the default) | The month's name, in the culture's language | `10 April 2026` |
+| `PixataDateFormats.DayMonthYear` | DD/MM/YYYY | `10/04/2026` |
+| `PixataDateFormats.DayMonthShortYear` | DD/MM/YY | `10/04/26` |
+| `PixataDateFormats.MonthDayYear` | MM/DD/YYYY | `04/10/2026` |
+| `PixataDateFormats.MonthDayShortYear` | MM/DD/YY | `04/10/26` |
+
+These look the same whatever the culture, apart from the language of the month's name. `PixataDateFormats.All` lists them, for giving the user a choice.
+
+`Format` takes any other .NET date format too, such as `ddd d MMM yyyy`, or `d` for the culture's short date. In your own formats, .NET replaces a `/` with the culture's separator (a dot in German, say), so quote it (`dd'/'MM'/'yyyy`) to always have a slash.
+
+`PixataDateInput` on its own takes the same formats, but defaults to `d`, the culture's short date.
+
 ## Typing a date
 
 The date input (and the input in the date picker) works a part at a time. Clicking in the input selects the part (day, month, year and so on) under the mouse, and then...
@@ -37,7 +61,7 @@ The value only changes when the input holds a complete date between `Min` and `M
 
 A two-digit year (`yy`) is in the 2000s up to `TwoDigitYearMax` (68 by default), and in the 1900s above it.
 
-On a phone, the input asks for a numeric keyboard when the format only has numbers in it. Set `InputMode` to change that.
+On a phone, the input asks for a numeric keyboard when the format only has numbers in it. The pickers' default format has the month's name in it, so they ask for the full keyboard, although the month can be typed as a number too. Set `InputMode="numeric"` to change that.
 
 ## Parameters
 
@@ -46,7 +70,7 @@ These apply to both `PixataDateInput` and `PixataDatePicker`. `TValue` can be `D
 | Parameter | Type | What it does |
 | --- | --- | --- |
 | `Value` | `TValue` | The date. Can be two-way bound |
-| `Format` | `string` | A .NET date format, such as `dd/MM/yyyy`, or a standard one such as `d` (the default, which is the culture's short date) |
+| `Format` | `string` | How the date is shown, as one of `PixataDateFormats` or any .NET date format. Defaults to `PixataDateFormats.Long` (`10 April 2026`) in `PixataDatePicker`, and `d` (the culture's short date) in `PixataDateInput`. See [date formats](#date-formats) |
 | `Min`, `Max` | `DateTime` | The range allowed. Default to 1st January 1900 and 31st December 2099 |
 | `Placeholder` | `string` | Shown when the value is null and the input doesn't have focus |
 | `ShowClearButton` | `bool` | Shows an x that clears the value. Only for nullable types |
@@ -90,7 +114,7 @@ With `OpenOnFocus="true"`, the calendar also opens when the input gets the focus
 <PixataDatePicker @bind-Value="_appointment" ShowTime="true" TimeStep="15" />
 ```
 
-The format then defaults to the culture's short date and time (`g`, such as `13/10/2026 14:30` in the UK), unless you set `Format`. The popup has lists of hours and minutes next to the calendar, plus seconds if the format has them, and AM and PM if it uses a 12-hour clock. Picking a day keeps the time, and nothing changes until the user clicks Set. Cancel, Escape or clicking elsewhere closes the popup without changing the value. `Min` and `Max` include the time, so a time outside them is brought back to the nearest one allowed.
+The format then defaults to the date followed by the culture's short time, such as `13 October 2026 14:30` in the UK, unless you set `Format`. The formats in `PixataDateFormats` don't have a time, so add one, as in `Format="@($"{PixataDateFormats.DayMonthYear} HH:mm")"`. The popup has lists of hours and minutes next to the calendar, plus seconds if the format has them, and AM and PM if it uses a 12-hour clock. Picking a day keeps the time, and nothing changes until the user clicks Set. Cancel, Escape or clicking elsewhere closes the popup without changing the value. `Min` and `Max` include the time, so a time outside them is brought back to the nearest one allowed.
 
 The time can also be typed into the input, as with the date, whatever the `TimeStep`.
 
@@ -172,7 +196,7 @@ The focus stays in the input when the calendar is opened by clicking, so you can
 | Parameter | Type | What it does |
 | --- | --- | --- |
 | `StartValue`, `EndValue` | `TValue` | The start and end of the range. Can be two-way bound |
-| `Format` | `string` | A .NET date format for both inputs. Defaults to `d`, the culture's short date |
+| `Format` | `string` | How the dates are shown in both inputs, as one of `PixataDateFormats` or any .NET date format. Defaults to `PixataDateFormats.Long` (`10 April 2026`). See [date formats](#date-formats) |
 | `Min`, `Max` | `DateTime` | The range of dates allowed. Default to 1st January 1900 and 31st December 2099 |
 | `DisabledDates` | `List<DateTime>` | Dates the user can't pick from the calendar |
 | `DayInfo` | `Func<DateTime, PixataCalendarDayInfo?>` | Shades days, gives them tooltips or puts a second line of text under them. See [shading days](#shading-days) |

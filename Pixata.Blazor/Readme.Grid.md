@@ -234,7 +234,7 @@ The editor and the operators depend on the field's type...
 | --- | --- | --- |
 | Text | A text box | Is equal to, Is not equal to, Starts with, Contains (the default), Does not contain, Ends with, Is null, Is not null, Is empty, Is not empty, Has no value, Has value |
 | Numbers | A number box with up and down buttons | Is less than, Is less than or equal to, Is equal to, Is not equal to, Is greater than or equal to, Is greater than |
-| `DateTime` and `DateOnly` | A [date picker](Readme.DatePicker.md) | Is equal to, Is not equal to, Is after or equal to, Is after, Is before or equal to, Is before |
+| `DateTime` and `DateOnly` | A [date picker](Readme.DatePicker.md), which shows dates as `10 Apr 2026` | Is equal to, Is not equal to, Is after or equal to, Is after, Is before or equal to, Is before |
 | Enums | A dropdown of the values | Is equal to, Is not equal to |
 | `bool` | A dropdown of (All), is true and is false | None |
 

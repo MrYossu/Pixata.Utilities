@@ -48,7 +48,9 @@ public abstract class PixataDateInputBase<TValue> : ComponentBase, IAsyncDisposa
   public EventCallback OnBlur { get; set; }
 
   /// <summary>
-  /// A .NET date format, such as "dd/MM/yyyy" or "d". Defaults to the current culture's short date pattern
+  /// A .NET date format, such as "dd/MM/yyyy" or "d", or one of <see cref="PixataDateFormats"/>. Defaults to
+  /// <see cref="PixataDateFormats.Long"/> (10 April 2026) in the date picker, and the current culture's short date pattern in
+  /// the date input
   /// </summary>
   [Parameter]
   public string Format { get; set; } = "d";

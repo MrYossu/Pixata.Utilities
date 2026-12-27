@@ -697,7 +697,7 @@
         </span>,
       PixataGridEditorType.DatePicker =>
         @<span class="@Css.Join("pixata-blazor-grid-editor", invalid)" title="@message">
-          <PixataDatePicker TValue="DateTime?" Value="ToDate(value)" ValueChanged="d => SetEditValue(column, FromDate(column, d))" Class="pixata-blazor-grid-filter-date" />
+          <PixataDatePicker TValue="DateTime?" Value="ToDate(value)" ValueChanged="d => SetEditValue(column, FromDate(column, d))" Format="@DatePickerFormat" Class="pixata-blazor-grid-filter-date" />
         </span>,
       PixataGridEditorType.CheckBox =>
         @<span class="@Css.Join("pixata-blazor-grid-editor", invalid)" title="@message">
@@ -804,7 +804,7 @@
     FilterKind.Number =>
       @<PixataNumericTextBox TValue="decimal?" Value="ToDecimal(value)" ValueChanged="d => changed(FromDecimal(column, d), inRow)" IncreaseValueText="@Text.IncreaseValue" DecreaseValueText="@Text.DecreaseValue" aria-label="@Text.FilterEditor(column.HeaderText)" Class="pixata-blazor-grid-filter-numeric" />,
     FilterKind.Date =>
-      @<PixataDatePicker TValue="DateTime?" Value="ToDate(value)" ValueChanged="d => changed(FromDate(column, d), false)" Class="pixata-blazor-grid-filter-date" />,
+      @<PixataDatePicker TValue="DateTime?" Value="ToDate(value)" ValueChanged="d => changed(FromDate(column, d), false)" Format="@DatePickerFormat" Class="pixata-blazor-grid-filter-date" />,
     FilterKind.Boolean =>
       @<PixataGridDropDownList TValue="object" Items="BooleanItems" Value="value" ValueChanged="v => changed(v, false)" AriaLabel="@Text.FilterEditor(column.HeaderText)" Class="pixata-blazor-grid-filter-editor" />,
     FilterKind.Enum =>
@@ -814,6 +814,9 @@
         <input class="pixata-blazor-grid-input-inner" type="text" value="@(value as string)" aria-label="@Text.FilterEditor(column.HeaderText)" @oninput="e => changed(e.Value?.ToString(), inRow)" />
       </span>
   };
+
+  // The month is a short name, as the full one (the date picker's default) is too wide for most columns
+  private const string DatePickerFormat = "d MMM yyyy";
 
   private static List<(object?, string)> EnumItems(PixataGridColumn<TItem> column) {
     Type type = Nullable.GetUnderlyingType(column.FieldType!) ?? column.FieldType!;

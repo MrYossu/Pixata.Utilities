@@ -9,7 +9,17 @@
 
 <p>Click a part of the date and type, or use the up and down arrow keys to change it. Left and right move between the parts. Alt+Down opens the calendar.</p>
 
-<PixataDatePicker @bind-Value="_date" Min="_min" Max="_max" ShowWeekNumbers="_weekNumbers" Id="pixata-dp" />
+<p>The date is shown as <code>10 April 2026</code> unless you set <code>Format</code>. Choose one of the formats in <code>PixataDateFormats</code> to try it here.</p>
+
+<p>
+  <label for="date-format">Format</label>
+  <PixataDropDownList Data="@PixataDateFormats.All" @bind-Value="_format" Id="date-format" Width="12em" Size="sm">
+    <ItemTemplate>@context.Replace("'", "")</ItemTemplate>
+    <ValueTemplate>@context.Replace("'", "")</ValueTemplate>
+  </PixataDropDownList>
+</p>
+
+<PixataDatePicker @bind-Value="_date" Format="@_format" Min="_min" Max="_max" ShowWeekNumbers="_weekNumbers" Id="pixata-dp" />
 <p>Value: @_date.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</p>
 
 <h4>Nullable, with a placeholder and clear button</h4>
@@ -33,7 +43,7 @@
 
 <h4>Date and time</h4>
 
-<p>With <code>ShowTime="true"</code>, the popup has a time selector next to the calendar, and the format defaults to the culture's short date and time. This one has <code>TimeStep="15"</code>, so the minutes list goes up in quarters of an hour.</p>
+<p>With <code>ShowTime="true"</code>, the popup has a time selector next to the calendar, and the format defaults to the date and the culture's short time. This one has <code>TimeStep="15"</code>, so the minutes list goes up in quarters of an hour.</p>
 
 <PixataDatePicker @bind-Value="_appointment" ShowTime="true" TimeStep="15" Id="pixata-dp-time" />
 <p>Value: @_appointment.ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture)</p>
@@ -70,6 +80,7 @@
   private readonly DateTime _min = new(2000, 1, 1);
   private readonly DateTime _max = new(2030, 12, 31);
   private bool _weekNumbers;
+  private string _format = PixataDateFormats.Long;
   private DateOnly _dateOnly = new(2026, 7, 14);
   private readonly SampleForm _form = new();
 

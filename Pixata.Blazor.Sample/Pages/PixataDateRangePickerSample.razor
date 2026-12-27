@@ -10,7 +10,17 @@
 
 <p>Click either input to open the calendar, which shows two months side by side (one on a phone). The first date you pick is the start, and the second the end. You can also type in either input, and Alt+Down opens the calendar from the keyboard.</p>
 
-<PixataDateRangePicker @bind-StartValue="_start" @bind-EndValue="_end" Min="_min" Max="_max" ShowWeekNumbers="_weekNumbers" AllowReverse="_allowReverse"
+<p>The dates are shown as <code>10 April 2026</code> unless you set <code>Format</code>. Choose one of the formats in <code>PixataDateFormats</code> to try it here.</p>
+
+<p>
+  <label for="date-format">Format</label>
+  <PixataDropDownList Data="@PixataDateFormats.All" @bind-Value="_format" Id="date-format" Width="12em" Size="sm">
+    <ItemTemplate>@context.Replace("'", "")</ItemTemplate>
+    <ValueTemplate>@context.Replace("'", "")</ValueTemplate>
+  </PixataDropDownList>
+</p>
+
+<PixataDateRangePicker @bind-StartValue="_start" @bind-EndValue="_end" Format="@_format" Min="_min" Max="_max" ShowWeekNumbers="_weekNumbers" AllowReverse="_allowReverse"
                        OnChange="RangeChanged" />
 <p>Start: @_start.ToString("dd MMM yyyy", CultureInfo.CurrentCulture), end: @_end.ToString("dd MMM yyyy", CultureInfo.CurrentCulture)</p>
 <p>Last OnChange: @(_lastChange ?? "none yet")</p>
@@ -66,6 +76,7 @@
   private readonly DateTime _max = new(2030, 12, 31);
   private readonly List<DateTime> _disabledDates = [DateTime.Today.AddDays(2), DateTime.Today.AddDays(3)];
   private bool _weekNumbers;
+  private string _format = PixataDateFormats.Long;
   private bool _allowReverse;
   private string? _lastChange;
   private readonly SampleForm _form = new();

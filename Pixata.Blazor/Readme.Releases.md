@@ -2,6 +2,12 @@
 
 What changed in each version of [Pixata.Blazor](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.md), newest first.
 
+>**Version 5.52.0** makes the dates in `PixataDatePicker` and `PixataDateRangePicker` clear, whichever way round the reader expects the day and month...
+>- **Behaviour change:** their text boxes now show `10 April 2026` by default, rather than the culture's short date, such as `10/04/2026`, which could be 10th April or 4th October. With `ShowTime`, the culture's short time follows it. The date pickers in `PixataGrid`'s filters and editors show `10 Apr 2026`, which fits in a narrower column. In your own date pickers, set `Format="d"` (or `Format="g"` with `ShowTime`) to go back to the short date. `PixataDateInput` on its own hasn't changed
+>- The new `PixataDateFormats` has ready-made values for `Format`: `Long` (the default), `DayMonthYear` (DD/MM/YYYY), `DayMonthShortYear` (DD/MM/YY), `MonthDayYear` (MM/DD/YYYY) and `MonthDayShortYear` (MM/DD/YY)
+>
+>See [date formats](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#date-formats)
+
 >**Version 5.51.0** lets `PixataHebrewDatePicker` show Hebrew months. `GregorianPrimary="false"` used to throw a `NotSupportedException`. Now the calendar shows a Hebrew month laid out right to left, with the days in Hebrew letters, the Gregorian months it spans above it, and (with `ShowSecondaryDates`) the Gregorian day under each day. The arrows, the year list and the year view all move by Hebrew months and years. It still defaults to true, so existing pages look the same. `PixataCalendar` has a new `HebrewMonths` parameter that does the same for a calendar on its own, and `PixataHebrewDates.GregorianMonthsOf()` gives the Gregorian months a Hebrew month spans. See [Hebrew date picker](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#hebrew-date-picker)
 
 >**Version 5.50.2** updates its Microsoft dependencies to 10.0.16 (8.0.34 for .NET 8, or the latest 8.0 version). On .NET 10, this replaces versions of `Microsoft.Extensions.Identity.Core` and `Microsoft.Extensions.Validation` with known vulnerabilities ([GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc), [GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53)). No code changes.

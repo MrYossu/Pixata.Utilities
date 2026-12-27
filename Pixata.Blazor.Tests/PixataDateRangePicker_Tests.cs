@@ -235,7 +235,7 @@ public class PixataDateRangePicker_Tests {
     Day(picker, end ? "20" : "3").Click();
 
     DateInputState pushed = PushedStates(js).Last();
-    Assert.AreEqual(end ? "20/10/2026" : "03/10/2026", pushed.Text);
+    Assert.AreEqual(end ? "20 October 2026" : "3 October 2026", pushed.Text);
     Assert.AreEqual(end ? new DateTime(2026, 10, 20) : new DateTime(2026, 10, 3), end ? finish : start);
   }
 
@@ -257,8 +257,8 @@ public class PixataDateRangePicker_Tests {
     Day(picker, "3").Click();
 
     DateInputState pushed = PushedStates(js).Last();
-    Assert.AreEqual("05/10/2026", blurred.Text);
-    Assert.AreEqual("03/10/2026", pushed.Text);
+    Assert.AreEqual("5 October 2026", blurred.Text);
+    Assert.AreEqual("3 October 2026", pushed.Text);
     Assert.IsTrue(pushed.Version > blurred.Version);
   }
 

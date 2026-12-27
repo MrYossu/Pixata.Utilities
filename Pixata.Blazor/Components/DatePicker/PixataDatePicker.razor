@@ -159,8 +159,8 @@
 
   /// <summary>
   /// Lets the user pick a time as well as a date. The popup gets hour and minute lists (and seconds and AM/PM if the format
-  /// has them) next to the calendar, with Set and Cancel buttons, and the format defaults to the culture's short date and
-  /// time. Only for <see cref="DateTime"/> values. Defaults to false
+  /// has them) next to the calendar, with Set and Cancel buttons, and the format defaults to the date and the culture's short
+  /// time, such as 10 April 2026 14:30. Only for <see cref="DateTime"/> values. Defaults to false
   /// </summary>
   [Parameter]
   public bool ShowTime { get; set; }
@@ -221,9 +221,9 @@
   private string? WidthStyle =>
     Width is null ? null : $"width: {Width}";
 
-  // The culture's short date and time, unless the page sets a Format
+  // With ShowTime, the default format has the culture's short time after the date, unless the page sets a Format
   protected override string EffectiveFormat =>
-    ShowTime && !_formatSet ? "g" : Format;
+    ShowTime && !_formatSet ? $"{PixataDateFormats.Long} {CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern}" : Format;
 
   private bool FormatHas(DateInputModel.SegmentType type) =>
     Model.Segments.Any(s => s.Type == type);
@@ -248,6 +248,10 @@
 
   private static string OptionClass(bool selected) =>
     DatePickerCss.Join("pixata-blazor-timeselector-option", selected ? "pixata-blazor-timeselector-option-selected" : null);
+
+  // The base class's default is the culture's short date, which can be misread, as 10/04/2026 is 10th April or 4th October
+  public PixataDatePicker() =>
+    Format = PixataDateFormats.Long;
 
   public override Task SetParametersAsync(ParameterView parameters) {
     _formatSet |= parameters.TryGetValue(nameof(Format), out string? _);
