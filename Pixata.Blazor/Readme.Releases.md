@@ -2,6 +2,8 @@
 
 What changed in each version of [Pixata.Blazor](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.md), newest first.
 
+>**Version 5.53.0** adds two more formats to `PixataDateFormats`: `Medium` (`10 Apr 2026`) and `MediumShortYear` (`10 Apr '26`). Pasting a date now works in a format with an apostrophe in it. See [date formats](https://github.com/MrYossu/Pixata.Utilities/blob/master/Pixata.Blazor/Readme.DatePicker.md#date-formats)
+
 >**Version 5.52.0** makes the dates in `PixataDatePicker` and `PixataDateRangePicker` clear, whichever way round the reader expects the day and month...
 >- **Behaviour change:** their text boxes now show `10 April 2026` by default, rather than the culture's short date, such as `10/04/2026`, which could be 10th April or 4th October. With `ShowTime`, the culture's short time follows it. The date pickers in `PixataGrid`'s filters and editors show `10 Apr 2026`, which fits in a narrower column. In your own date pickers, set `Format="d"` (or `Format="g"` with `ShowTime`) to go back to the short date. `PixataDateInput` on its own hasn't changed
 >- The new `PixataDateFormats` has ready-made values for `Format`: `Long` (the default), `DayMonthYear` (DD/MM/YYYY), `DayMonthShortYear` (DD/MM/YY), `MonthDayYear` (MM/DD/YYYY) and `MonthDayShortYear` (MM/DD/YY)

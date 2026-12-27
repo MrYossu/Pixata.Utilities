@@ -816,7 +816,7 @@
   };
 
   // The month is a short name, as the full one (the date picker's default) is too wide for most columns
-  private const string DatePickerFormat = "d MMM yyyy";
+  private const string DatePickerFormat = PixataDateFormats.Medium;
 
   private static List<(object?, string)> EnumItems(PixataGridColumn<TItem> column) {
     Type type = Nullable.GetUnderlyingType(column.FieldType!) ?? column.FieldType!;

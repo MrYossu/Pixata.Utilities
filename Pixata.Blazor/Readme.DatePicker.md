@@ -33,6 +33,8 @@ The date picker and the date range picker show dates as `10 April 2026`, as `10/
 | Format | Shows | 10th April 2026 |
 | --- | --- | --- |
 | `PixataDateFormats.Long` (the default) | The month's name, in the culture's language | `10 April 2026` |
+| `PixataDateFormats.Medium` | The month's short name | `10 Apr 2026` |
+| `PixataDateFormats.MediumShortYear` | The month's short name and a two-digit year | `10 Apr '26` |
 | `PixataDateFormats.DayMonthYear` | DD/MM/YYYY | `10/04/2026` |
 | `PixataDateFormats.DayMonthShortYear` | DD/MM/YY | `10/04/26` |
 | `PixataDateFormats.MonthDayYear` | MM/DD/YYYY | `04/10/2026` |

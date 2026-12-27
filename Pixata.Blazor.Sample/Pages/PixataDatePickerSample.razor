@@ -14,8 +14,8 @@
 <p>
   <label for="date-format">Format</label>
   <PixataDropDownList Data="@PixataDateFormats.All" @bind-Value="_format" Id="date-format" Width="12em" Size="sm">
-    <ItemTemplate>@context.Replace("'", "")</ItemTemplate>
-    <ValueTemplate>@context.Replace("'", "")</ValueTemplate>
+    <ItemTemplate>@_formatExample.ToString(context, CultureInfo.CurrentCulture)</ItemTemplate>
+    <ValueTemplate>@_formatExample.ToString(context, CultureInfo.CurrentCulture)</ValueTemplate>
   </PixataDropDownList>
 </p>
 
@@ -81,6 +81,8 @@
   private readonly DateTime _max = new(2030, 12, 31);
   private bool _weekNumbers;
   private string _format = PixataDateFormats.Long;
+  // A day over 12, so the order of the day and month is clear
+  private readonly DateTime _formatExample = new(2026, 4, 30);
   private DateOnly _dateOnly = new(2026, 7, 14);
   private readonly SampleForm _form = new();
 

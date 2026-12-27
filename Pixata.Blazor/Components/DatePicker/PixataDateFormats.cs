@@ -15,6 +15,16 @@ public static class PixataDateFormats {
   public const string Long = "d MMMM yyyy";
 
   /// <summary>
+  /// 10 Apr 2026
+  /// </summary>
+  public const string Medium = "d MMM yyyy";
+
+  /// <summary>
+  /// 10 Apr '26
+  /// </summary>
+  public const string MediumShortYear = @"d MMM \'yy";
+
+  /// <summary>
   /// DD/MM/YYYY, so 10/04/2026 for 10th April 2026
   /// </summary>
   public const string DayMonthYear = "dd'/'MM'/'yyyy";
@@ -37,5 +47,5 @@ public static class PixataDateFormats {
   /// <summary>
   /// All of the formats, for giving the user a choice of them
   /// </summary>
-  public static IReadOnlyList<string> All { get; } = [Long, DayMonthYear, DayMonthShortYear, MonthDayYear, MonthDayShortYear];
+  public static IReadOnlyList<string> All { get; } = [Long, Medium, MediumShortYear, DayMonthYear, DayMonthShortYear, MonthDayYear, MonthDayShortYear];
 }

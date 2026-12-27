@@ -268,7 +268,8 @@ internal sealed class DateInputModel {
   /// </summary>
   /// <returns>True if the text was a date</returns>
   public bool Paste(string text) {
-    string format = string.Concat(_segments.Select(s => s.Type == SegmentType.Literal ? $"'{s.Format}'" : s.Format));
+    // An apostrophe or a backslash in a literal, as in "10 Apr '26", has to be escaped inside the quotes
+    string format = string.Concat(_segments.Select(s => s.Type == SegmentType.Literal ? $"'{s.Format.Replace(@"\", @"\\").Replace("'", @"\'")}'" : s.Format));
     if (DateTime.TryParseExact(text.Trim(), format, _culture, DateTimeStyles.AllowWhiteSpaces, out DateTime date)
         || DateTime.TryParse(text.Trim(), _culture, DateTimeStyles.AllowWhiteSpaces, out date)) {
       SetValue(TimeOfDayOnly ? _base.Date + date.TimeOfDay : date);

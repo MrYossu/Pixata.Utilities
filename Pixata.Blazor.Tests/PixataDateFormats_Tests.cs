@@ -46,6 +46,8 @@ public class PixataDateFormats_Tests {
   // German has dots between the parts of a date, but the formats always have slashes
   [TestMethod]
   [DataRow(PixataDateFormats.Long, "10 April 2026")]
+  [DataRow(PixataDateFormats.Medium, "10 Apr 2026")]
+  [DataRow(PixataDateFormats.MediumShortYear, "10 Apr '26")]
   [DataRow(PixataDateFormats.DayMonthYear, "10/04/2026")]
   [DataRow(PixataDateFormats.DayMonthShortYear, "10/04/26")]
   [DataRow(PixataDateFormats.MonthDayYear, "04/10/2026")]
@@ -61,12 +63,18 @@ public class PixataDateFormats_Tests {
 
       Assert.AreEqual(expected, picker.Find("input").GetAttribute("value"), culture);
       Assert.IsTrue(range.FindAll("input").All(i => i.GetAttribute("value") == expected), culture);
-      Assert.AreEqual(expected, Date.ToString(format, CultureInfo.CurrentCulture), culture);
+      // .NET adds a dot to a short month name in a German date ("10 Apr. 2026")
+      if (culture != "de-DE") {
+        Assert.AreEqual(expected, Date.ToString(format, CultureInfo.CurrentCulture), culture);
+      }
     }
   }
 
   [TestMethod]
   [DataRow(PixataDateFormats.Long, "10/4/2026")]
+  [DataRow(PixataDateFormats.Medium, "10 Apr 2026")]
+  [DataRow(PixataDateFormats.MediumShortYear, "10 Apr '26")]
+  [DataRow(PixataDateFormats.MediumShortYear, "10/4/26")]
   [DataRow(PixataDateFormats.DayMonthYear, "10/04/2026")]
   [DataRow(PixataDateFormats.DayMonthShortYear, "10/04/26")]
   [DataRow(PixataDateFormats.MonthDayYear, "04/10/2026")]
